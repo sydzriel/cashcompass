@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useApp } from '../context/AppContext';
 
 const quickItemPresets = [
   { name: 'Sony Wireless Headphones', price: '249', emoji: '🎧' },
@@ -23,20 +24,20 @@ const quickItemPresets = [
 ];
 
 export default function ImpulseCalculatorModal({ visible, onClose, onStartChillLock }) {
+  const { dailyBudgetLimit } = useApp();
   const [itemName, setItemName] = useState('');
   const [itemPrice, setItemPrice] = useState('');
   const [selectedEmoji, setSelectedEmoji] = useState('🛍️');
   const [reason, setReason] = useState('');
 
-  // Daily student discretionary budget (RM25/day default)
-  const dailyDiscretionaryBudget = 25;
+  const dailyDiscretionaryBudget = dailyBudgetLimit || 30;
 
   const parsedPrice = parseFloat(itemPrice) || 0;
 
   const daysOfAllowance = useMemo(() => {
     if (parsedPrice <= 0) return 0;
     return (parsedPrice / dailyDiscretionaryBudget).toFixed(1);
-  }, [parsedPrice]);
+  }, [parsedPrice, dailyDiscretionaryBudget]);
 
   const riskLevel = useMemo(() => {
     if (parsedPrice >= 200 || parseFloat(daysOfAllowance) >= 8) {

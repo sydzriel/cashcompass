@@ -1,6 +1,23 @@
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 const AppContext = createContext(null);
+
+const STORAGE_KEY = '@cashcompass_financial_data_v1';
+
+export const MONTH_NAMES_SHORT = [
+  'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+  'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+];
+
+export const MONTH_NAMES_FULL = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December',
+];
+
+const WEEKDAY_NAMES = [
+  'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday',
+];
 
 export const defaultExpenseCategories = [
   { id: 'coffee', name: 'Coffee', emoji: '☕' },
@@ -27,31 +44,308 @@ export const defaultIncomeCategories = [
   { id: 'other', name: 'Other', emoji: '🪙' },
 ];
 
+export function getCategoryColor(category = '') {
+  const lower = String(category).toLowerCase();
+  if (lower.includes('rent') || lower.includes('sewa') || lower.includes('hous')) {
+    return '#60A5FA';
+  }
+  if (lower.includes('utilit') || lower.includes('bil') || lower.includes('wifi')) {
+    return '#A855F7';
+  }
+  if (
+    lower.includes('subscrip') ||
+    lower.includes('stream') ||
+    lower.includes('cloud') ||
+    lower.includes('spotify')
+  ) {
+    return '#F97316';
+  }
+  if (lower.includes('coffee') || lower.includes('kopi')) {
+    return '#9264ff';
+  }
+  if (lower.includes('food') || lower.includes('dining') || lower.includes('makan')) {
+    return '#EC4899';
+  }
+  if (lower.includes('transp') || lower.includes('lrt') || lower.includes('car')) {
+    return '#10B981';
+  }
+  if (lower.includes('grocer') || lower.includes('market')) {
+    return '#06B6D4';
+  }
+  if (lower.includes('salary') || lower.includes('allowance') || lower.includes('income')) {
+    return '#10B981';
+  }
+  if (lower.includes('freelance') || lower.includes('invest') || lower.includes('bonus')) {
+    return '#60A5FA';
+  }
+  return '#F59E0B';
+}
+
+export function formatDateParts(dateInput = new Date()) {
+  const d = dateInput instanceof Date && !isNaN(dateInput.getTime()) ? dateInput : new Date();
+  const year = d.getFullYear();
+  const monthIndex = d.getMonth();
+  const day = d.getDate();
+  const shortYear = String(year).slice(-2);
+  const mm = String(monthIndex + 1).padStart(2, '0');
+  const dd = String(day).padStart(2, '0');
+
+  let hours = d.getHours();
+  const minutes = String(d.getMinutes()).padStart(2, '0');
+  const ampm = hours >= 12 ? 'PM' : 'AM';
+  hours = hours % 12 || 12;
+
+  return {
+    isoDate: `${year}-${mm}-${dd}`,
+    date: `${dd}/${mm}/${shortYear}`,
+    day,
+    monthIndex,
+    year,
+    time: `${hours}:${minutes} ${ampm}`,
+    fullDate: `${WEEKDAY_NAMES[d.getDay()]}, ${MONTH_NAMES_FULL[monthIndex]} ${day}, ${year}`,
+  };
+}
+
+export function parseItemDate(item) {
+  if (item?.isoDate && /^\d{4}-\d{2}-\d{2}$/.test(item.isoDate)) {
+    const [y, m, d] = item.isoDate.split('-').map(Number);
+    return new Date(y, m - 1, d);
+  }
+  if (item?.date && /^\d{2}\/\d{2}\/\d{2}$/.test(item.date)) {
+    const [dd, mm, yy] = item.date.split('/').map(Number);
+    return new Date(2000 + yy, mm - 1, dd);
+  }
+  return new Date();
+}
+
 let idCounter = 500;
 export function generateUniqueId(prefix = 'item') {
   idCounter += 1;
   return `${prefix}-${Date.now()}-${idCounter}`;
 }
 
+function buildInitialSeedData() {
+  const now = new Date();
+  const todayParts = formatDateParts(now);
+
+  const oneDayAgoDate = new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 1));
+  const oneDayAgo = formatDateParts(oneDayAgoDate);
+
+  const twoDaysAgoDate = new Date(now.getFullYear(), now.getMonth(), Math.max(1, now.getDate() - 2));
+  const twoDaysAgo = formatDateParts(twoDaysAgoDate);
+
+  const firstOfMonth = formatDateParts(new Date(now.getFullYear(), now.getMonth(), 1));
+
+  return {
+    selectedMonth: MONTH_NAMES_SHORT[now.getMonth()],
+    userProfile: {
+      name: 'Syed Zariel',
+      email: 'syedzariel@gmail.com',
+      avatar: 'SZ',
+      dailyBudget: '30.00',
+    },
+    incomes: [
+      {
+        id: 'inc-1',
+        title: 'Monthly Allowance',
+        amount: 800,
+        emoji: '💰',
+        category: 'Allowance',
+        paymentMethod: 'Bank',
+        notes: 'Monthly student allowance',
+        ...firstOfMonth,
+      },
+    ],
+    recurringExpenses: [
+      {
+        id: 'rec-1',
+        title: 'iCloud+ & Spotify',
+        amount: 9,
+        emoji: '📱',
+        category: 'Subscriptions',
+        limit: 36,
+        paymentMethod: 'Card',
+        notes: 'Student bundle',
+        ...firstOfMonth,
+      },
+      {
+        id: 'rec-2',
+        title: 'Room Rental',
+        amount: 150,
+        emoji: '🏠',
+        category: 'Rent',
+        paymentMethod: 'Bank',
+        notes: 'Monthly hostel room',
+        ...firstOfMonth,
+      },
+      {
+        id: 'rec-3',
+        title: 'Mobile Data & WiFi',
+        amount: 30,
+        emoji: '💡',
+        category: 'Utilities',
+        paymentMethod: 'eWallet',
+        notes: 'Prepaid unlimited plan',
+        ...firstOfMonth,
+      },
+    ],
+    expenses: [
+      {
+        id: 'exp-1',
+        title: 'Coffee & Snacks',
+        amount: 12,
+        emoji: '☕',
+        category: 'Coffee',
+        paymentMethod: 'eWallet',
+        notes: 'Afternoon iced latte',
+        ...todayParts,
+      },
+      {
+        id: 'exp-2',
+        title: 'RapidKL LRT Card',
+        amount: 100,
+        emoji: '🚗',
+        category: 'Transport',
+        paymentMethod: 'Card',
+        notes: 'Monthly My50 & top-up',
+        ...oneDayAgo,
+      },
+      {
+        id: 'exp-3',
+        title: 'Campus Groceries',
+        amount: 24,
+        emoji: '🛒',
+        category: 'Groceries',
+        paymentMethod: 'Cash',
+        notes: 'Fruits, bread & oats',
+        ...twoDaysAgo,
+      },
+    ],
+    impulseItems: [
+      {
+        id: 'imp-1',
+        title: 'Wireless ANC Headphones',
+        price: 249,
+        emoji: '🎧',
+        reason: 'Wanted for studying in cafe',
+        dailyBudgetRatio: 8.3,
+        hoursRemaining: 34,
+        totalHours: 48,
+        status: 'active',
+        dateAdded: oneDayAgo.date,
+      },
+      {
+        id: 'imp-2',
+        title: 'Limited Edition Sneakers',
+        price: 320,
+        emoji: '👟',
+        reason: 'Seen on TikTok trending',
+        dailyBudgetRatio: 10.7,
+        hoursRemaining: 18,
+        totalHours: 48,
+        status: 'active',
+        dateAdded: twoDaysAgo.date,
+      },
+    ],
+    debts: [],
+    goals: [
+      {
+        id: 'goal-1',
+        title: 'Travel fund',
+        emoji: '✈️',
+        targetAmount: 1200,
+        savedAmount: 450,
+        monthlyTarget: 100,
+      },
+    ],
+  };
+}
+
 export function AppProvider({ children }) {
+  const [seed] = useState(() => buildInitialSeedData());
+
+  const [isHydrated, setIsHydrated] = useState(false);
+
   // User Profile & Language State
   const [language, setLanguage] = useState('EN'); // 'EN' | 'BM'
-  const [userProfile, setUserProfile] = useState({
-    name: 'Syed Zariel',
-    email: 'syedzariel@gmail.com',
-    avatar: 'SZ',
-    dailyBudget: '30.00',
-  });
+  const [userProfile, setUserProfile] = useState(seed.userProfile);
 
   // Account & Filter States
   const [accountType, setAccountType] = useState('Personal');
-  const [selectedMonth, setSelectedMonth] = useState('Oct');
+  const [selectedMonth, setSelectedMonth] = useState(seed.selectedMonth);
 
-  // Incomes State
-  const [incomes, setIncomes] = useState([
-    { id: 'inc-1', title: 'Monthly Allowance', amount: 800, emoji: '💰', category: 'Salary', date: '15/10/26', day: 15, time: '8:10 PM' },
+  // Core Financial Records
+  const [incomes, setIncomes] = useState(seed.incomes);
+  const [recurringExpenses, setRecurringExpenses] = useState(seed.recurringExpenses);
+  const [expenses, setExpenses] = useState(seed.expenses);
+  const [impulseItems, setImpulseItems] = useState(seed.impulseItems);
+  const [debts, setDebts] = useState(seed.debts);
+  const [goals, setGoals] = useState(seed.goals);
+
+  // Hydrate persisted state from AsyncStorage on mount
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const raw = await AsyncStorage.getItem(STORAGE_KEY);
+        if (raw && mounted) {
+          const parsed = JSON.parse(raw);
+          if (parsed.userProfile) setUserProfile(parsed.userProfile);
+          if (Array.isArray(parsed.incomes)) setIncomes(parsed.incomes);
+          if (Array.isArray(parsed.recurringExpenses)) setRecurringExpenses(parsed.recurringExpenses);
+          if (Array.isArray(parsed.expenses)) setExpenses(parsed.expenses);
+          if (Array.isArray(parsed.impulseItems)) setImpulseItems(parsed.impulseItems);
+          if (Array.isArray(parsed.debts)) setDebts(parsed.debts);
+          if (Array.isArray(parsed.goals)) setGoals(parsed.goals);
+          if (parsed.selectedMonth) setSelectedMonth(parsed.selectedMonth);
+        }
+      } catch (err) {
+        console.warn('Failed to hydrate CashCompass state:', err);
+      } finally {
+        if (mounted) {
+          setIsHydrated(true);
+        }
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Persist state changes after hydration
+  useEffect(() => {
+    if (!isHydrated) return;
+    const payload = {
+      userProfile,
+      incomes,
+      recurringExpenses,
+      expenses,
+      impulseItems,
+      debts,
+      goals,
+      selectedMonth,
+    };
+    AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(payload)).catch((err) => {
+      console.warn('Failed to persist CashCompass state:', err);
+    });
+  }, [
+    isHydrated,
+    userProfile,
+    incomes,
+    recurringExpenses,
+    expenses,
+    impulseItems,
+    debts,
+    goals,
+    selectedMonth,
   ]);
 
+  const dailyBudgetLimit = useMemo(() => {
+    const parsed = parseFloat(userProfile?.dailyBudget);
+    return !isNaN(parsed) && parsed > 0 ? parsed : 30;
+  }, [userProfile?.dailyBudget]);
+
+  // Onboarding setup helpers
   const setupInitialIncome = (amount, frequency = 'Monthly') => {
     const parsed = parseFloat(amount);
     if (isNaN(parsed) || parsed <= 0) return;
@@ -60,6 +354,7 @@ export function AppProvider({ children }) {
     if (frequency === 'Weekly') title = 'Weekly Allowance';
     if (frequency === 'Yearly') title = 'Yearly Income';
 
+    const dateParts = formatDateParts(new Date());
     const newIncome = {
       id: generateUniqueId('inc'),
       title,
@@ -67,9 +362,8 @@ export function AppProvider({ children }) {
       emoji: '💰',
       category: 'Salary',
       frequency,
-      date: '15/10/26',
-      day: 15,
-      time: '8:10 PM',
+      paymentMethod: 'Bank',
+      ...dateParts,
     };
 
     setIncomes([newIncome]);
@@ -78,19 +372,23 @@ export function AppProvider({ children }) {
   const setupInitialRent = (hasRent, amount = 0) => {
     const parsed = parseFloat(amount) || 0;
     if (!hasRent || parsed <= 0) {
-      setRecurringExpenses((prev) => prev.filter((item) => item.category !== 'Rent & Mortgage'));
+      setRecurringExpenses((prev) =>
+        prev.filter((item) => item.category !== 'Rent & Mortgage' && item.category !== 'Rent')
+      );
     } else {
+      const dateParts = formatDateParts(new Date());
       setRecurringExpenses((prev) => {
-        const filtered = prev.filter((item) => item.category !== 'Rent & Mortgage');
+        const filtered = prev.filter(
+          (item) => item.category !== 'Rent & Mortgage' && item.category !== 'Rent'
+        );
         const rentCommitment = {
           id: generateUniqueId('rec'),
           title: 'Room Rental',
           amount: parsed,
           emoji: '🏠',
-          category: 'Rent & Mortgage',
-          date: '15/10/26',
-          day: 15,
-          time: '8:10 PM',
+          category: 'Rent',
+          paymentMethod: 'Bank',
+          ...dateParts,
         };
         return [...filtered, rentCommitment];
       });
@@ -101,6 +399,7 @@ export function AppProvider({ children }) {
     if (!hasSubs || !subscriptionsList.length) {
       setRecurringExpenses((prev) => prev.filter((item) => item.category !== 'Subscriptions'));
     } else {
+      const dateParts = formatDateParts(new Date());
       setRecurringExpenses((prev) => {
         const filtered = prev.filter((item) => item.category !== 'Subscriptions');
         const newSubs = subscriptionsList
@@ -112,90 +411,130 @@ export function AppProvider({ children }) {
             emoji: sub.emoji || '📱',
             category: 'Subscriptions',
             limit: Math.max(36, parseFloat(sub.amount) * 1.5),
-            date: '15/10/26',
-            day: 15,
-            time: '8:10 PM',
+            paymentMethod: 'Card',
+            ...dateParts,
           }));
         return [...filtered, ...newSubs];
       });
     }
   };
 
-  // Recurring Expenses (Commitments)
-  const [recurringExpenses, setRecurringExpenses] = useState([
-    {
-      id: 'rec-1',
-      title: 'iCloud+ & Spotify',
-      amount: 9,
-      emoji: '📱',
-      category: 'Subscriptions',
-      limit: 36,
-      date: '15/10/26',
-      day: 15,
-      time: '8:10 PM',
-    },
-    {
-      id: 'rec-2',
-      title: 'Room Rental',
-      amount: 150,
-      emoji: '🏠',
-      category: 'Rent & Mortgage',
-      date: '15/10/26',
-      day: 15,
-      time: '8:10 PM',
-    },
-    {
-      id: 'rec-3',
-      title: 'Mobile Data & WiFi',
-      amount: 30,
-      emoji: '💡',
-      category: 'Utilities & Bills',
-      date: '15/10/26',
-      day: 15,
-      time: '8:10 PM',
-    },
-  ]);
+  // Unified Transaction CRUD
+  const addTransaction = ({
+    type = 'expense',
+    title,
+    amount,
+    emoji,
+    category,
+    isRecurring = false,
+    paymentMethod = 'eWallet',
+    notes = '',
+    dateObj = new Date(),
+    isAutoLogged = false,
+    bankSource = '',
+    receiptUri = null,
+  }) => {
+    const parsedAmount = parseFloat(amount);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) return null;
 
-  // Variable / Daily Expenses
-  const [expenses, setExpenses] = useState([
-    {
-      id: 'exp-1',
-      title: 'Coffee & Snacks',
-      amount: 12,
-      emoji: '☕',
-      category: 'Coffee',
-      date: '15/10/26',
-      day: 15,
-      time: '8:10 PM',
-    },
-    {
-      id: 'exp-2',
-      title: 'RapidKL LRT Card',
-      amount: 100,
-      emoji: '🚗',
-      category: 'Transport',
-      date: '15/10/26',
-      day: 15,
-      time: '8:10 PM',
-    },
-  ]);
+    const dateParts = formatDateParts(dateObj);
+    const cleanCategory = category || (type === 'income' ? 'Other' : 'Shopping');
+    const cleanTitle = (title || '').trim() || cleanCategory;
+
+    if (type === 'income') {
+      const newIncome = {
+        id: generateUniqueId('inc'),
+        title: cleanTitle,
+        amount: parsedAmount,
+        emoji: emoji || '💰',
+        category: cleanCategory,
+        paymentMethod,
+        notes: notes.trim(),
+        ...dateParts,
+      };
+      setIncomes((prev) => [newIncome, ...prev]);
+      return newIncome;
+    }
+
+    if (isRecurring) {
+      const newRecurring = {
+        id: generateUniqueId('rec'),
+        title: cleanTitle,
+        amount: parsedAmount,
+        emoji: emoji || '📱',
+        category: cleanCategory,
+        paymentMethod,
+        notes: notes.trim(),
+        ...dateParts,
+      };
+      setRecurringExpenses((prev) => [newRecurring, ...prev]);
+      return newRecurring;
+    }
+
+    const newExpense = {
+      id: generateUniqueId('exp'),
+      title: cleanTitle,
+      amount: parsedAmount,
+      emoji: emoji || '💸',
+      category: cleanCategory,
+      paymentMethod,
+      notes: notes.trim(),
+      isAutoLogged,
+      bankSource,
+      receiptUri,
+      ...dateParts,
+    };
+    setExpenses((prev) => [newExpense, ...prev]);
+    return newExpense;
+  };
+
+  const updateTransaction = (id, sourceType, updates) => {
+    const applyUpdate = (list) =>
+      list.map((item) => (item.id === id ? { ...item, ...updates } : item));
+
+    if (sourceType === 'income') {
+      setIncomes(applyUpdate);
+    } else if (sourceType === 'recurring') {
+      setRecurringExpenses(applyUpdate);
+    } else {
+      setExpenses(applyUpdate);
+    }
+  };
+
+  const deleteTransaction = (id, sourceType) => {
+    if (sourceType === 'income') {
+      setIncomes((prev) => prev.filter((item) => item.id !== id));
+    } else if (sourceType === 'recurring') {
+      setRecurringExpenses((prev) => prev.filter((item) => item.id !== id));
+    } else {
+      setExpenses((prev) => prev.filter((item) => item.id !== id));
+    }
+  };
 
   // ----------------------------------------------------
   // FAKTOR WOW 1: Auto-Spending Tracker Notification
   // ----------------------------------------------------
   const [autoSpendingBanner, setAutoSpendingBanner] = useState(null);
 
-  const triggerAutoSpendingNotification = (bankName = 'Maybank MAE', title = 'Starbucks Coffee', amount = 15.00, emoji = '☕', category = 'Coffee') => {
+  const triggerAutoSpendingNotification = (
+    bankName = 'Maybank MAE',
+    title = 'Starbucks Coffee',
+    amount = 15.0,
+    emoji = '☕',
+    category = 'Coffee'
+  ) => {
+    const dateParts = formatDateParts(new Date());
     const newTx = {
       id: generateUniqueId('auto'),
       title,
       amount,
       emoji,
       category,
+      paymentMethod: bankName.includes('TNG') || bankName.includes('Grab') ? 'eWallet' : 'Bank',
+      notes: `Auto-logged from ${bankName}`,
       isAutoLogged: true,
       bankSource: bankName,
-      date: '15/10/26',
-      day: 15,
+      ...dateParts,
       time: 'Just now',
     };
 
@@ -218,41 +557,18 @@ export function AppProvider({ children }) {
   // ----------------------------------------------------
   // FAKTOR WOW 3: Impulse 48-Hour Chill Items
   // ----------------------------------------------------
-  const [impulseItems, setImpulseItems] = useState([
-    {
-      id: 'imp-1',
-      title: 'Wireless ANC Headphones',
-      price: 249,
-      emoji: '🎧',
-      reason: 'Wanted for studying in cafe',
-      dailyBudgetRatio: 10, // 10 days of daily budget
-      hoursRemaining: 34,
-      totalHours: 48,
-      status: 'active', // 'active' | 'resisted' | 'bought'
-      dateAdded: '22/10/26',
-    },
-    {
-      id: 'imp-2',
-      title: 'Limited Edition Sneakers',
-      price: 320,
-      emoji: '👟',
-      reason: 'Seen on TikTok trending',
-      dailyBudgetRatio: 13,
-      hoursRemaining: 18,
-      totalHours: 48,
-      status: 'active',
-      dateAdded: '21/10/26',
-    },
-  ]);
-
   const addImpulseItem = (item) => {
+    const ratio =
+      item.dailyBudgetRatio ||
+      Math.round(((parseFloat(item.price) || 0) / dailyBudgetLimit) * 10) / 10;
     const newItem = {
       id: generateUniqueId('imp'),
       hoursRemaining: 48,
       totalHours: 48,
       status: 'active',
-      dateAdded: 'Today',
+      dateAdded: formatDateParts(new Date()).date,
       ...item,
+      dailyBudgetRatio: ratio,
     };
     setImpulseItems((prev) => [newItem, ...prev]);
   };
@@ -266,21 +582,99 @@ export function AppProvider({ children }) {
   const convertImpulseToExpense = (id) => {
     const target = impulseItems.find((it) => it.id === id);
     if (target) {
-      const newExp = {
-        id: generateUniqueId('exp'),
+      addTransaction({
+        type: 'expense',
         title: target.title,
         amount: target.price,
         emoji: target.emoji || '🛍️',
         category: 'Shopping',
-        date: '15/10/26',
-        day: 15,
-        time: '8:10 PM',
-      };
-      setExpenses((prev) => [newExp, ...prev]);
+        paymentMethod: 'Card',
+        notes: 'Converted from 48-Hour Chill Lock',
+      });
       setImpulseItems((prev) =>
         prev.map((it) => (it.id === id ? { ...it, status: 'bought', hoursRemaining: 0 } : it))
       );
     }
+  };
+
+  // ----------------------------------------------------
+  // Who Owes Who (Shared Peer Debts)
+  // ----------------------------------------------------
+  const addDebt = ({ name, amount, note, type = 'owed_to_you' }) => {
+    const parsed = parseFloat(amount);
+    if (!name?.trim() || isNaN(parsed) || parsed <= 0) return null;
+    const dateParts = formatDateParts(new Date());
+    const newRecord = {
+      id: generateUniqueId('debt'),
+      name: name.trim(),
+      amount: parsed,
+      note: (note || '').trim() || 'Shared expense',
+      type,
+      isSettled: false,
+      ...dateParts,
+    };
+    setDebts((prev) => [newRecord, ...prev]);
+    return newRecord;
+  };
+
+  const toggleSettleDebt = (id) => {
+    setDebts((prev) =>
+      prev.map((it) => (it.id === id ? { ...it, isSettled: !it.isSettled } : it))
+    );
+  };
+
+  const deleteDebt = (id) => {
+    setDebts((prev) => prev.filter((it) => it.id !== id));
+  };
+
+  const othersOweTotal = useMemo(
+    () =>
+      debts
+        .filter((d) => d.type === 'owed_to_you' && !d.isSettled)
+        .reduce((sum, d) => sum + d.amount, 0),
+    [debts]
+  );
+
+  const youOweTotal = useMemo(
+    () =>
+      debts
+        .filter((d) => d.type === 'you_owe' && !d.isSettled)
+        .reduce((sum, d) => sum + d.amount, 0),
+    [debts]
+  );
+
+  // ----------------------------------------------------
+  // Savings Goals
+  // ----------------------------------------------------
+  const addGoal = ({ title, emoji = '🎯', targetAmount, savedAmount = 0, monthlyTarget = 100 }) => {
+    const parsedTarget = parseFloat(targetAmount);
+    const parsedSaved = parseFloat(savedAmount) || 0;
+    if (!title?.trim() || isNaN(parsedTarget) || parsedTarget <= 0) return null;
+
+    const newGoal = {
+      id: generateUniqueId('goal'),
+      title: title.trim(),
+      emoji,
+      targetAmount: parsedTarget,
+      savedAmount: Math.max(0, parsedSaved),
+      monthlyTarget: parseFloat(monthlyTarget) || 100,
+    };
+    setGoals((prev) => [...prev, newGoal]);
+    return newGoal;
+  };
+
+  const addGoalContribution = (id, delta) => {
+    const parsedDelta = parseFloat(delta);
+    if (isNaN(parsedDelta)) return;
+    setGoals((prev) =>
+      prev.map((g) =>
+        g.id === id ? { ...g, savedAmount: Math.max(0, g.savedAmount + parsedDelta) } : g
+      )
+    );
+  };
+
+  const deleteGoal = (id) => {
+    setGoals((prev) => prev.filter((g) => g.id !== id));
   };
 
   // ----------------------------------------------------
@@ -291,7 +685,12 @@ export function AppProvider({ children }) {
     setExpenses([]);
     setRecurringExpenses([]);
     setImpulseItems([]);
+    setDebts([]);
+    setGoals([]);
     setAutoSpendingBanner(null);
+    AsyncStorage.removeItem(STORAGE_KEY).catch((err) => {
+      console.warn('Failed to clear CashCompass storage:', err);
+    });
   };
 
   // ----------------------------------------------------
@@ -315,17 +714,30 @@ export function AppProvider({ children }) {
   const totalExpenses = totalRecurring + totalRegularExpenses;
   const leftThisMonth = totalIncome - totalExpenses;
 
+  const spentToday = useMemo(() => {
+    const todayIso = formatDateParts(new Date()).isoDate;
+    return expenses
+      .filter((item) => {
+        const itemIso = item.isoDate || formatDateParts(parseItemDate(item)).isoDate;
+        return itemIso === todayIso;
+      })
+      .reduce((sum, item) => sum + item.amount, 0);
+  }, [expenses]);
+
   // Unified Transactions List for TransactionsScreen
   const allTransactions = useMemo(() => {
     const incomeItems = incomes.map((it) => ({
       ...it,
       type: 'income',
+      sourceType: 'income',
+      isRecurring: false,
       subtitle: it.category || 'Income',
     }));
 
     const recurringItems = recurringExpenses.map((it) => ({
       ...it,
       type: 'expense',
+      sourceType: 'recurring',
       isRecurring: true,
       subtitle: it.category || 'Recurring Commitment',
     }));
@@ -333,11 +745,16 @@ export function AppProvider({ children }) {
     const regularItems = expenses.map((it) => ({
       ...it,
       type: 'expense',
+      sourceType: 'expense',
       isRecurring: false,
       subtitle: it.category || 'Daily Expense',
     }));
 
-    return [...incomeItems, ...regularItems, ...recurringItems];
+    return [...regularItems, ...incomeItems, ...recurringItems].sort((a, b) => {
+      const da = parseItemDate(a).getTime();
+      const db = parseItemDate(b).getTime();
+      return db - da;
+    });
   }, [incomes, recurringExpenses, expenses]);
 
   // Total Resisted Savings from Impulse 48h
@@ -350,6 +767,7 @@ export function AppProvider({ children }) {
   return (
     <AppContext.Provider
       value={{
+        isHydrated,
         accountType,
         setAccountType,
         selectedMonth,
@@ -363,11 +781,16 @@ export function AppProvider({ children }) {
         setRecurringExpenses,
         expenses,
         setExpenses,
+        addTransaction,
+        updateTransaction,
+        deleteTransaction,
         totalIncome,
         totalRecurring,
         totalRegularExpenses,
         totalExpenses,
         leftThisMonth,
+        spentToday,
+        dailyBudgetLimit,
         allTransactions,
         // WOW 1: Auto-Spending
         autoSpendingBanner,
@@ -379,6 +802,19 @@ export function AppProvider({ children }) {
         markImpulseResisted,
         convertImpulseToExpense,
         totalResistedSavings,
+        // Who Owes Who
+        debts,
+        setDebts,
+        addDebt,
+        toggleSettleDebt,
+        deleteDebt,
+        othersOweTotal,
+        youOweTotal,
+        // Goals
+        goals,
+        addGoal,
+        addGoalContribution,
+        deleteGoal,
         resetAllFinancialData,
         // Language & Profile
         language,

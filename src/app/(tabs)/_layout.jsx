@@ -52,7 +52,7 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab, navigation }
               label = t('tab_transactions');
             } else if (route.name === 'insights') {
               iconName = isFocused ? 'stats-chart' : 'stats-chart-outline';
-              label = t('tab_goals');
+              label = t('tab_insights');
             } else if (route.name === 'profile') {
               iconName = isFocused ? 'person' : 'person-outline';
               label = t('tab_profile');

@@ -15,6 +15,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppBackground from '../components/AppBackground';
+import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
 type TabType = 'owed_to_you' | 'you_owe' | 'settled';
@@ -32,9 +33,13 @@ interface DebtRecord {
 export default function WhoOwesWhoScreen() {
   const router = useRouter();
   const { language, t } = useLanguage();
+  const { debts, addDebt, toggleSettleDebt } = useApp() as {
+    debts: DebtRecord[];
+    addDebt: (payload: { name: string; amount: number; note: string; type: 'owed_to_you' | 'you_owe' }) => void;
+    toggleSettleDebt: (id: string) => void;
+  };
 
   const [activeTab, setActiveTab] = useState<TabType>('owed_to_you');
-  const [debts, setDebts] = useState<DebtRecord[]>([]);
 
   // Add Debt Modal State
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
@@ -71,17 +76,12 @@ export default function WhoOwesWhoScreen() {
       return;
     }
 
-    const newRecord: DebtRecord = {
-      id: `debt-${Date.now()}`,
+    addDebt({
       name: trimmedName,
       amount: parsedAmount,
       note: newNote.trim() || (isBM ? 'Perbelanjaan berkongsi' : 'Shared expense'),
       type: activeTab === 'you_owe' ? 'you_owe' : 'owed_to_you',
-      isSettled: false,
-      date: 'Today',
-    };
-
-    setDebts((prev) => [newRecord, ...prev]);
+    });
     setIsAddModalVisible(false);
     setNewPersonName('');
     setNewAmount('');
@@ -289,13 +289,7 @@ export default function WhoOwesWhoScreen() {
                     </Text>
                     <TouchableOpacity
                       activeOpacity={0.7}
-                      onPress={() => {
-                        setDebts((prev) =>
-                          prev.map((it) =>
-                            it.id === record.id ? { ...it, isSettled: !it.isSettled } : it
-                          )
-                        );
-                      }}
+                      onPress={() => toggleSettleDebt(record.id)}
                       style={styles.settleButton}
                     >
                       <Text style={styles.settleButtonText}>

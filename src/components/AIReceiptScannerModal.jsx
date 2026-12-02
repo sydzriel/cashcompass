@@ -121,9 +121,8 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
       amount: selectedReceipt.total,
       emoji: selectedReceipt.emoji,
       category: selectedReceipt.category,
-      date: '15/10/26',
-      day: 15,
       time: selectedReceipt.time,
+      isReceiptScanned: true,
     });
     setScanState('viewfinder');
     onClose();
