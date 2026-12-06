@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
@@ -22,7 +21,6 @@ import {
 import AIReceiptScannerModal from '../../components/AIReceiptScannerModal';
 import AppBackground from '../../components/AppBackground';
 import AutoSpendingBanner from '../../components/AutoSpendingBanner';
-import ImpulseCalculatorModal from '../../components/ImpulseCalculatorModal';
 import InteractivePieChart from '../../components/InteractivePieChart';
 import {
   defaultExpenseCategories,
@@ -35,6 +33,7 @@ import {
   useApp,
 } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatRM } from '../../utils/formatCurrency';
 
 const PAYMENT_METHODS = ['eWallet', 'Card', 'Cash', 'Bank'];
 
@@ -63,17 +62,13 @@ export default function HomeScreen() {
     autoSpendingBanner,
     triggerAutoSpendingNotification,
     dismissAutoSpendingBanner,
-    // Wow 3: Impulse 48h
-    addImpulseItem,
   } = useApp();
 
   const isBM = language === 'BM';
 
   // Modals visibility
-  const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [isReceiptScannerOpen, setIsReceiptScannerOpen] = useState(false);
-  const [isImpulseModalOpen, setIsImpulseModalOpen] = useState(false);
   const [isSimulatePickerOpen, setIsSimulatePickerOpen] = useState(false);
   const [scanFromLogModal, setScanFromLogModal] = useState(false);
   const [isBalanceSheetOpen, setIsBalanceSheetOpen] = useState(false);
@@ -82,6 +77,7 @@ export default function HomeScreen() {
   const [selectedPieCategory, setSelectedPieCategory] = useState(null);
 
   const scrollViewRef = useRef(null);
+  const logAmountInputRef = useRef(null);
   const recurringSectionYRef = useRef(540);
 
   // Manual Log Transaction Form State
@@ -215,8 +211,8 @@ export default function HomeScreen() {
     const daysInCurrentMonth = new Date(currentYear, now.getMonth() + 1, 0).getDate();
     const daysSoFar = Math.max(1, now.getDate());
     const daysRemaining = Math.max(1, daysInCurrentMonth - daysSoFar);
-    const perDayAmount = (totalExpenses / daysSoFar).toFixed(2);
-    const dailyRoomAmount = Math.max(0, leftThisMonth / daysRemaining).toFixed(2);
+    const perDayAmount = totalExpenses / daysSoFar;
+    const dailyRoomAmount = Math.max(0, leftThisMonth / daysRemaining);
 
     return [
       {
@@ -224,52 +220,49 @@ export default function HomeScreen() {
         title: t('metric_left'),
         subtitle: t('metric_left_desc'),
         symbol: '±',
-        valueText:
-          leftThisMonth < 0
-            ? `-RM${Math.abs(leftThisMonth).toFixed(2)}`
-            : `RM${leftThisMonth.toFixed(2)}`,
+        valueText: formatRM(leftThisMonth, { sign: 'auto' }),
       },
       {
         id: 'spent',
         title: t('metric_spent'),
         subtitle: t('metric_spent_desc'),
         iconName: 'card-outline',
-        valueText: `RM${totalExpenses.toFixed(2)}`,
+        valueText: formatRM(totalExpenses),
       },
       {
         id: 'income',
         title: t('metric_income'),
         subtitle: t('metric_income_desc'),
         iconName: 'arrow-down',
-        valueText: `RM${totalIncome.toFixed(2)}`,
+        valueText: formatRM(totalIncome),
       },
       {
         id: 'bills',
         title: t('metric_bills'),
         subtitle: t('metric_bills_desc'),
         iconName: 'home-outline',
-        valueText: `RM${totalRecurring.toFixed(2)}`,
+        valueText: formatRM(totalRecurring),
       },
       {
         id: 'everyday',
         title: t('metric_everyday'),
         subtitle: t('metric_everyday_desc'),
         iconName: 'cart-outline',
-        valueText: `RM${totalRegularExpenses.toFixed(2)}`,
+        valueText: formatRM(totalRegularExpenses),
       },
       {
         id: 'per_day',
         title: t('metric_per_day'),
         subtitle: t('metric_per_day_desc'),
         iconName: 'calendar-outline',
-        valueText: `RM${perDayAmount}`,
+        valueText: formatRM(perDayAmount),
       },
       {
         id: 'daily_room',
         title: t('metric_daily_room'),
         subtitle: t('metric_daily_room_desc'),
         iconName: 'hourglass-outline',
-        valueText: `RM${dailyRoomAmount}`,
+        valueText: formatRM(dailyRoomAmount),
       },
     ];
   }, [
@@ -300,8 +293,6 @@ export default function HomeScreen() {
 
   // Open Manual Log Modal
   const handleOpenManualLog = (presetType = 'expense') => {
-    const wasMenuOpen = isFabMenuOpen;
-    setIsFabMenuOpen(false);
     setTransactionType(presetType);
     setAmount('');
     setSelectedCategory(
@@ -314,30 +305,29 @@ export default function HomeScreen() {
     setShowMore(false);
     setIsCustomCategory(false);
     setCustomCategoryName('');
-    if (wasMenuOpen) {
-      setTimeout(() => setIsLogModalOpen(true), 250);
-    } else {
-      setIsLogModalOpen(true);
-    }
+    setIsLogModalOpen(true);
   };
 
   // Open AI Receipt Scanner
   const handleOpenReceiptScanner = () => {
-    setIsFabMenuOpen(false);
-    setTimeout(() => setIsReceiptScannerOpen(true), 250);
-  };
-
-  // Open Impulse Calculator
-  const handleOpenImpulseCalculator = () => {
-    setIsFabMenuOpen(false);
-    setTimeout(() => setIsImpulseModalOpen(true), 250);
+    setIsReceiptScannerOpen(true);
   };
 
   // Save Scanned Receipt -> Auto-fills the Log Transaction form
   const handleSaveScannedReceipt = (receiptData) => {
+    const parsed = receiptData ? parseFloat(receiptData.amount) : NaN;
+    if (!receiptData || isNaN(parsed) || parsed <= 0) {
+      setIsReceiptScannerOpen(false);
+      if (scanFromLogModal) {
+        setScanFromLogModal(false);
+        setTimeout(() => setIsLogModalOpen(true), 300);
+      }
+      return;
+    }
+
     setTransactionType('expense');
-    setAmount(String(receiptData.amount));
-    setTransactionName(receiptData.title);
+    setAmount(parsed.toFixed(2));
+    setTransactionName(receiptData.title || '');
     setTransactionNotes(isBM ? 'Diimbas melalui AI OCR' : 'Scanned via AI Receipt OCR');
     const allCats = [...defaultExpenseCategories, ...moreExpenseCategories];
     const matched =
@@ -345,6 +335,9 @@ export default function HomeScreen() {
         (c) => c.name.toLowerCase() === (receiptData.category || '').toLowerCase()
       ) || defaultExpenseCategories[0];
     setSelectedCategory(matched);
+    if (moreExpenseCategories.some((c) => c.id === matched.id)) {
+      setShowMore(true);
+    }
     setIsCustomCategory(false);
     setIsReceiptScannerOpen(false);
     setScanFromLogModal(false);
@@ -356,17 +349,6 @@ export default function HomeScreen() {
     setIsLogModalOpen(false);
     setScanFromLogModal(true);
     setTimeout(() => setIsReceiptScannerOpen(true), 300);
-  };
-
-  // Save Impulse Item Lock
-  const handleStartImpulseLock = (impulseData) => {
-    addImpulseItem(impulseData);
-    alertMessage(
-      isBM ? 'Kunci Chill 48-Jam Diaktifkan! ⏳' : '48-Hour Chill Lock Activated! ⏳',
-      isBM
-        ? `"${impulseData.title}" (RM${impulseData.price}) dikunci selama 48 jam. Pantau di skrin Transaksi.`
-        : `"${impulseData.title}" (RM${impulseData.price}) is locked for 48 hours. Monitor it under Transactions.`
-    );
   };
 
   // Save Manual Transaction
@@ -626,7 +608,7 @@ export default function HomeScreen() {
   };
 
   return (
-    <AppBackground opacity={1.0} style={styles.gradientContainer}>
+    <AppBackground style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
         {/* FAKTOR WOW I: Auto-Spending Notification Listener Banner */}
         <AutoSpendingBanner
@@ -671,94 +653,86 @@ export default function HomeScreen() {
               </View>
             </View>
 
-            {/* Big Hero Card (Liquid Glass Gradient) */}
+            {/* Big Hero Card */}
             <TouchableOpacity
               style={styles.heroCardContainer}
               activeOpacity={0.92}
               onPress={() => setIsBalanceSheetOpen(true)}
             >
-              <BlurView intensity={30} tint="light" style={styles.heroGlassBlur}>
-                <LinearGradient
-                  colors={[
-                    'rgba(255, 255, 255, 0.85)',
-                    'rgba(255, 255, 255, 0.50)',
-                    'rgba(244, 232, 248, 0.65)',
-                  ]}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 1 }}
-                  style={styles.heroGlassGradient}
-                >
-                  {/* Card Top Row: Personal Account Header */}
-                  <View style={styles.heroTopRow}>
-                    <View style={{ flex: 1, marginRight: 10 }}>
-                      <Text style={styles.heroBankName} numberOfLines={1}>
-                        {t('personal_wallet')}
-                      </Text>
-                      <Text style={styles.heroAccountType} numberOfLines={1}>
-                        {t('student_wallet')}
-                      </Text>
-                    </View>
-                    <View style={styles.heroTagPill}>
-                      <Ionicons name="swap-vertical" size={13} color="#9264ff" />
-                      <Text style={styles.heroTagText}>{t('details')}</Text>
-                    </View>
+              <LinearGradient
+                colors={['#FFFFFF', '#FBF8FF', '#F4EDFF']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.heroGlassGradient}
+              >
+                {/* Card Top Row: Personal Account Header */}
+                <View style={styles.heroTopRow}>
+                  <View style={{ flex: 1, marginRight: 10 }}>
+                    <Text style={styles.heroBankName} numberOfLines={1}>
+                      {t('personal_wallet')}
+                    </Text>
+                    <Text style={styles.heroAccountType} numberOfLines={1}>
+                      {t('student_wallet')}
+                    </Text>
+                  </View>
+                  <View style={styles.heroTagPill}>
+                    <Ionicons name="swap-vertical" size={13} color="#9264ff" />
+                    <Text style={styles.heroTagText}>{t('details')}</Text>
+                  </View>
+                </View>
+
+                {/* Card Middle: Balance Label & Big Amount */}
+                <View style={styles.heroBalanceSection}>
+                  <View style={styles.heroBalanceLabelRow}>
+                    <Text style={styles.heroBalanceLabel}>
+                      {activeMetric.title.toUpperCase()}
+                    </Text>
+                    <TouchableOpacity
+                      onPress={() => setIsBalanceHidden(!isBalanceHidden)}
+                      hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                      style={styles.heroEyeBtn}
+                    >
+                      <Ionicons
+                        name={isBalanceHidden ? 'eye-off-outline' : 'eye-outline'}
+                        size={16}
+                        color="#666666"
+                      />
+                    </TouchableOpacity>
                   </View>
 
-                  {/* Card Middle: Balance Label & Big Amount */}
-                  <View style={styles.heroBalanceSection}>
-                    <View style={styles.heroBalanceLabelRow}>
-                      <Text style={styles.heroBalanceLabel}>
-                        {activeMetric.title.toUpperCase()}
-                      </Text>
-                      <TouchableOpacity
-                        onPress={() => setIsBalanceHidden(!isBalanceHidden)}
-                        hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                        style={styles.heroEyeBtn}
-                      >
-                        <Ionicons
-                          name={isBalanceHidden ? 'eye-off-outline' : 'eye-outline'}
-                          size={16}
-                          color="#666666"
-                        />
-                      </TouchableOpacity>
-                    </View>
+                  <View style={styles.heroBalanceRow}>
+                    <Text style={styles.heroCurrencyPrefix}>RM</Text>
+                    <Text
+                      style={styles.heroBalanceNumber}
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                    >
+                      {isBalanceHidden
+                        ? '••••••'
+                        : activeMetric.id === 'left'
+                          ? formatRM(leftThisMonth, { sign: 'auto' }).replace('RM', '')
+                          : activeMetric.valueText.replace('RM', '')}
+                    </Text>
+                  </View>
+                </View>
 
-                    <View style={styles.heroBalanceRow}>
-                      <Text style={styles.heroCurrencyPrefix}>RM</Text>
-                      <Text
-                        style={styles.heroBalanceNumber}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                      >
-                        {isBalanceHidden
-                          ? '••••••'
-                          : activeMetric.id === 'left'
-                            ? leftThisMonth < 0
-                              ? `-${Math.abs(leftThisMonth).toFixed(2)}`
-                              : leftThisMonth.toFixed(2)
-                            : activeMetric.valueText.replace('RM', '')}
-                      </Text>
-                    </View>
+                {/* Card Bottom: Income & Spending */}
+                <View style={styles.heroBottomRow}>
+                  <View style={styles.heroStatCol}>
+                    <Text style={styles.heroStatLabel}>{t('income_label')}</Text>
+                    <Text style={[styles.heroStatValue, { color: '#10B981' }]} numberOfLines={1}>
+                      {isBalanceHidden ? '••••' : formatRM(totalIncome)}
+                    </Text>
                   </View>
 
-                  {/* Card Bottom: Income & Spending */}
-                  <View style={styles.heroBottomRow}>
-                    <View style={styles.heroStatCol}>
-                      <Text style={styles.heroStatLabel}>{t('income_label')}</Text>
-                      <Text style={[styles.heroStatValue, { color: '#10B981' }]} numberOfLines={1}>
-                        {isBalanceHidden ? '••••' : `RM ${Number(totalIncome).toFixed(2)}`}
-                      </Text>
-                    </View>
-
-                    <View style={styles.heroStatCol}>
-                      <Text style={styles.heroStatLabel}>{t('spending_label')}</Text>
-                      <Text style={[styles.heroStatValue, { color: '#EF4444' }]} numberOfLines={1}>
-                        {isBalanceHidden ? '••••' : `RM ${Number(totalExpenses).toFixed(2)}`}
-                      </Text>
-                    </View>
+                  <View style={styles.heroStatCol}>
+                    <Text style={styles.heroStatLabel}>{t('spending_label')}</Text>
+                    <Text style={[styles.heroStatValue, { color: '#EF4444' }]} numberOfLines={1}>
+                      {isBalanceHidden ? '••••' : formatRM(totalExpenses)}
+                    </Text>
                   </View>
-                </LinearGradient>
-              </BlurView>
+                </View>
+              </LinearGradient>
             </TouchableOpacity>
 
             {/* Daily Spending Limit Progress Card */}
@@ -768,10 +742,16 @@ export default function HomeScreen() {
                   <Text style={styles.dailyLimitTitle} numberOfLines={1}>
                     {t('daily_limit_title')}
                   </Text>
-                  <Text style={styles.dailyLimitSub} numberOfLines={1}>
+                  <Text
+                    style={[
+                      styles.dailyLimitSub,
+                      isOverDailyLimit && { color: '#EF4444', fontWeight: '600' },
+                    ]}
+                    numberOfLines={1}
+                  >
                     {isOverDailyLimit
-                      ? `RM${Math.abs(dailyRemaining).toFixed(2)} ${t('daily_limit_over')}`
-                      : `RM${dailyRemaining.toFixed(2)} ${t('daily_limit_remaining')}`}
+                      ? `${formatRM(Math.abs(dailyRemaining))} ${t('daily_limit_over')}`
+                      : `${formatRM(dailyRemaining)} ${t('daily_limit_remaining')}`}
                   </Text>
                 </View>
                 <Text
@@ -782,7 +762,7 @@ export default function HomeScreen() {
                 >
                   {isBalanceHidden
                     ? '••••'
-                    : `RM${spentToday.toFixed(0)} / RM${dailyBudgetLimit.toFixed(0)}`}
+                    : `${formatRM(spentToday)} / ${formatRM(dailyBudgetLimit)}`}
                 </Text>
               </View>
 
@@ -808,9 +788,9 @@ export default function HomeScreen() {
                     👥 {t('quick_who_owes_who')}
                   </Text>
                   <Text style={styles.debtInlineValue} numberOfLines={1}>
-                    {othersOweTotal > 0 ? `+RM${othersOweTotal.toFixed(0)}` : ''}
+                    {othersOweTotal > 0 ? `+${formatRM(othersOweTotal)}` : ''}
                     {othersOweTotal > 0 && youOweTotal > 0 ? ' • ' : ''}
-                    {youOweTotal > 0 ? `-RM${youOweTotal.toFixed(0)}` : ''} ›
+                    {youOweTotal > 0 ? `-${formatRM(youOweTotal)}` : ''} ›
                   </Text>
                 </TouchableOpacity>
               )}
@@ -848,7 +828,7 @@ export default function HomeScreen() {
 
             {/* Expenses / Recent Activity Section */}
             <View style={styles.sectionHeaderRow}>
-              <Text style={styles.sectionTitle}>{t('section_expenses')}</Text>
+              <Text style={styles.sectionHeaderText}>{t('section_expenses')}</Text>
               <TouchableOpacity
                 onPress={() => router.push('/transactions')}
                 activeOpacity={0.7}
@@ -866,7 +846,9 @@ export default function HomeScreen() {
                   onPress={() => handleOpenManualLog('expense')}
                 >
                   <View style={styles.itemLeft}>
-                    <Text style={styles.emojiIcon}>🛒</Text>
+                    <View style={styles.emojiBadge}>
+                      <Text style={styles.emojiIcon}>🛒</Text>
+                    </View>
                     <Text style={[styles.itemTitle, { color: '#666666' }]} numberOfLines={1}>
                       {t('no_daily_expenses')}
                     </Text>
@@ -886,7 +868,9 @@ export default function HomeScreen() {
                       }
                     >
                       <View style={styles.itemLeft}>
-                        <Text style={styles.emojiIcon}>{item.emoji || '💸'}</Text>
+                        <View style={styles.emojiBadge}>
+                          <Text style={styles.emojiIcon}>{item.emoji || '💸'}</Text>
+                        </View>
                         <View style={styles.itemTextWrap}>
                           <Text style={styles.itemTitle} numberOfLines={1}>
                             {item.title}
@@ -904,7 +888,7 @@ export default function HomeScreen() {
                         </View>
                       </View>
                       <Text style={[styles.itemAmount, { color: '#EF4444' }]}>
-                        RM{Number(item.amount).toFixed(item.amount % 1 === 0 ? 0 : 2)}
+                        -{formatRM(item.amount)}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -912,7 +896,7 @@ export default function HomeScreen() {
               )}
             </View>
 
-            {/* Recurring Expenses Section (Commitments) */}
+            {/* Recurring Expenses Section (Unified Card) */}
             <View
               onLayout={(e) => {
                 recurringSectionYRef.current = e.nativeEvent.layout.y;
@@ -920,8 +904,8 @@ export default function HomeScreen() {
             >
               <Text style={styles.sectionTitle}>{t('section_recurring')}</Text>
 
-              {recurringExpenses.length === 0 ? (
-                <View style={styles.card}>
+              <View style={styles.card}>
+                {recurringExpenses.length === 0 ? (
                   <TouchableOpacity
                     style={styles.itemRow}
                     activeOpacity={0.7}
@@ -931,101 +915,101 @@ export default function HomeScreen() {
                     }}
                   >
                     <View style={styles.itemLeft}>
-                      <Text style={styles.emojiIcon}>🔄</Text>
+                      <View style={styles.emojiBadge}>
+                        <Text style={styles.emojiIcon}>🔄</Text>
+                      </View>
                       <Text style={[styles.itemTitle, { color: '#666666' }]} numberOfLines={1}>
                         {t('no_recurring_yet')}
                       </Text>
                     </View>
                     <Text style={styles.inlineAddText}>{t('add_btn')}</Text>
                   </TouchableOpacity>
-                </View>
-              ) : (
-                <>
-                  {/* Card 1: Subscriptions with Progress Bar */}
-                  {subscriptionItem && (
-                    <View style={styles.card}>
-                      <TouchableOpacity
-                        style={styles.itemRow}
-                        activeOpacity={0.7}
-                        onPress={() => handleOpenExpenseDetail(subscriptionItem, 'recurring')}
-                        onLongPress={() =>
-                          confirmDeleteItem(
-                            subscriptionItem.id,
-                            'recurring',
-                            subscriptionItem.title,
-                            subscriptionItem.amount
-                          )
-                        }
-                      >
-                        <View style={styles.itemLeft}>
-                          <Text style={styles.emojiIcon}>
-                            {subscriptionItem.emoji || '📱'}
-                          </Text>
-                          <View style={styles.itemTextWrap}>
-                            <Text style={styles.itemTitle} numberOfLines={1}>
-                              {subscriptionItem.title}
-                            </Text>
-                            <Text style={styles.itemMetaSub} numberOfLines={1}>
-                              {subscriptionItem.category || 'Subscriptions'} • RM
-                              {subscriptionAmount}/RM{subscriptionLimit}
-                            </Text>
-                          </View>
-                        </View>
-                        <Text style={[styles.itemAmount, { color: '#EF4444' }]}>
-                          RM{subscriptionItem.amount}
-                        </Text>
-                      </TouchableOpacity>
-                      <View style={styles.progressBarBackground}>
-                        <View
-                          style={[
-                            styles.progressBarFill,
-                            { width: `${subscriptionProgressPercent}%` },
-                          ]}
-                        />
-                      </View>
-                    </View>
-                  )}
-
-                  {/* Card 2: Other Recurring Expenses */}
-                  {nonSubscriptionRecurring.length > 0 && (
-                    <View style={styles.card}>
-                      {nonSubscriptionRecurring.map((item, index) => (
-                        <View key={item.id}>
-                          {index > 0 && <View style={styles.divider} />}
-                          <TouchableOpacity
-                            style={styles.itemRow}
-                            activeOpacity={0.7}
-                            onPress={() => handleOpenExpenseDetail(item, 'recurring')}
-                            onLongPress={() =>
-                              confirmDeleteItem(
-                                item.id,
-                                'recurring',
-                                item.title,
-                                item.amount
-                              )
-                            }
-                          >
-                            <View style={styles.itemLeft}>
-                              <Text style={styles.emojiIcon}>{item.emoji || '🏠'}</Text>
-                              <View style={styles.itemTextWrap}>
-                                <Text style={styles.itemTitle} numberOfLines={1}>
-                                  {item.title}
-                                </Text>
-                                <Text style={styles.itemMetaSub} numberOfLines={1}>
-                                  {item.category || t('bills_commitments')}
-                                </Text>
-                              </View>
+                ) : (
+                  <>
+                    {subscriptionItem && (
+                      <View>
+                        <TouchableOpacity
+                          style={styles.itemRow}
+                          activeOpacity={0.7}
+                          onPress={() => handleOpenExpenseDetail(subscriptionItem, 'recurring')}
+                          onLongPress={() =>
+                            confirmDeleteItem(
+                              subscriptionItem.id,
+                              'recurring',
+                              subscriptionItem.title,
+                              subscriptionItem.amount
+                            )
+                          }
+                        >
+                          <View style={styles.itemLeft}>
+                            <View style={styles.emojiBadge}>
+                              <Text style={styles.emojiIcon}>
+                                {subscriptionItem.emoji || '📱'}
+                              </Text>
                             </View>
-                            <Text style={[styles.itemAmount, { color: '#EF4444' }]}>
-                              RM{item.amount}
-                            </Text>
-                          </TouchableOpacity>
+                            <View style={styles.itemTextWrap}>
+                              <Text style={styles.itemTitle} numberOfLines={1}>
+                                {subscriptionItem.title}
+                              </Text>
+                              <Text style={styles.itemMetaSub} numberOfLines={1}>
+                                {subscriptionItem.category || 'Subscriptions'} •{' '}
+                                {formatRM(subscriptionAmount)}/{formatRM(subscriptionLimit)}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.itemAmount, { color: '#EF4444' }]}>
+                            -{formatRM(subscriptionItem.amount)}
+                          </Text>
+                        </TouchableOpacity>
+                        <View style={styles.progressBarBackground}>
+                          <View
+                            style={[
+                              styles.progressBarFill,
+                              { width: `${subscriptionProgressPercent}%` },
+                            ]}
+                          />
                         </View>
-                      ))}
-                    </View>
-                  )}
-                </>
-              )}
+                      </View>
+                    )}
+
+                    {nonSubscriptionRecurring.map((item, index) => (
+                      <View key={item.id}>
+                        {(subscriptionItem || index > 0) && <View style={styles.divider} />}
+                        <TouchableOpacity
+                          style={styles.itemRow}
+                          activeOpacity={0.7}
+                          onPress={() => handleOpenExpenseDetail(item, 'recurring')}
+                          onLongPress={() =>
+                            confirmDeleteItem(
+                              item.id,
+                              'recurring',
+                              item.title,
+                              item.amount
+                            )
+                          }
+                        >
+                          <View style={styles.itemLeft}>
+                            <View style={styles.emojiBadge}>
+                              <Text style={styles.emojiIcon}>{item.emoji || '🏠'}</Text>
+                            </View>
+                            <View style={styles.itemTextWrap}>
+                              <Text style={styles.itemTitle} numberOfLines={1}>
+                                {item.title}
+                              </Text>
+                              <Text style={styles.itemMetaSub} numberOfLines={1}>
+                                {item.category || t('bills_commitments')}
+                              </Text>
+                            </View>
+                          </View>
+                          <Text style={[styles.itemAmount, { color: '#EF4444' }]}>
+                            -{formatRM(item.amount)}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </>
+                )}
+              </View>
             </View>
 
             {/* Income Section */}
@@ -1039,7 +1023,9 @@ export default function HomeScreen() {
                   onPress={() => handleOpenManualLog('income')}
                 >
                   <View style={styles.itemLeft}>
-                    <Text style={styles.emojiIcon}>💰</Text>
+                    <View style={styles.emojiBadge}>
+                      <Text style={styles.emojiIcon}>💰</Text>
+                    </View>
                     <Text style={[styles.itemTitle, { color: '#666666' }]} numberOfLines={1}>
                       {t('no_income_logged')}
                     </Text>
@@ -1059,7 +1045,9 @@ export default function HomeScreen() {
                       }
                     >
                       <View style={styles.itemLeft}>
-                        <Text style={styles.emojiIcon}>{item.emoji || '💰'}</Text>
+                        <View style={styles.emojiBadge}>
+                          <Text style={styles.emojiIcon}>{item.emoji || '💰'}</Text>
+                        </View>
                         <View style={styles.itemTextWrap}>
                           <Text style={styles.itemTitle} numberOfLines={1}>
                             {item.title}
@@ -1071,7 +1059,7 @@ export default function HomeScreen() {
                         </View>
                       </View>
                       <Text style={[styles.itemAmount, { color: '#10B981' }]}>
-                        +RM{Number(item.amount).toFixed(item.amount % 1 === 0 ? 0 : 2)}
+                        +{formatRM(item.amount)}
                       </Text>
                     </TouchableOpacity>
                   </View>
@@ -1109,7 +1097,7 @@ export default function HomeScreen() {
                 <View style={styles.legendContainer}>
                   <Text style={styles.totalText}>
                     {t('total_label')}:{' '}
-                    <Text style={{ color: '#EF4444' }}>RM{totalExpenses.toFixed(0)}</Text>
+                    <Text style={{ color: '#EF4444' }}>{formatRM(totalExpenses)}</Text>
                   </Text>
 
                   {categoryStats.length === 0 ? (
@@ -1155,12 +1143,12 @@ export default function HomeScreen() {
                   style={[
                     styles.tooltip,
                     {
-                      left: `${Math.min(72, Math.max(2, selectedMonthIndex * 16 + 2))}%`,
+                      left: `${Math.min(68, Math.max(2, selectedMonthIndex * 16 + 2))}%`,
                     },
                   ]}
                 >
                   <Text style={styles.tooltipText}>
-                    RM{selectedMonthData?.amount?.toFixed(0) || 0}
+                    {formatRM(selectedMonthData?.amount || 0)}
                   </Text>
                 </View>
 
@@ -1225,124 +1213,14 @@ export default function HomeScreen() {
           </ScrollView>
         )}
 
-        {/* Floating Action Button (FAB) -> Opens Action Sheet (Manual, OCR, Chill Lock) */}
+        {/* Floating Action Button (FAB) -> Opens Log Transaction directly */}
         <TouchableOpacity
           style={styles.fab}
           activeOpacity={0.85}
-          onPress={() => setIsFabMenuOpen(true)}
+          onPress={() => handleOpenManualLog('expense')}
         >
           <Ionicons name="add" size={32} color="#FFFFFF" />
         </TouchableOpacity>
-
-        {/* FAB Action Picker — Liquid Glass overlay */}
-        {isFabMenuOpen && (
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={() => setIsFabMenuOpen(false)}
-          >
-            <View style={styles.fabMenuSheet}>
-              <View style={styles.sheetHandle} />
-              <Text style={styles.sheetTitle}>{t('choose_action')}</Text>
-              <Text style={styles.sheetSubtitle}>{t('choose_action_desc')}</Text>
-
-              {/* Action 1: Manual Input */}
-              <TouchableOpacity
-                style={styles.actionItem}
-                onPress={() => handleOpenManualLog('expense')}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.actionIconBox, { backgroundColor: '#F1F5F9' }]}>
-                  <Ionicons name="create-outline" size={24} color="#0D0E15" />
-                </View>
-                <View style={styles.actionTextBox}>
-                  <Text style={styles.actionTitle}>{t('manual_input')}</Text>
-                  <Text style={styles.actionDesc}>{t('manual_input_desc')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-              </TouchableOpacity>
-
-              {/* Action 2: AI Receipt Scanner (Camera OCR) */}
-              <BlurView
-                intensity={50}
-                tint="light"
-                style={styles.actionItemGlassWrapper}
-              >
-                <TouchableOpacity
-                  style={styles.actionItemGlass}
-                  onPress={handleOpenReceiptScanner}
-                  activeOpacity={0.7}
-                >
-                  <View
-                    style={[
-                      styles.actionIconBox,
-                      { backgroundColor: 'rgba(255, 240, 245, 0.7)' },
-                    ]}
-                  >
-                    <Text style={{ fontSize: 22 }}>📸</Text>
-                  </View>
-                  <View style={styles.actionTextBox}>
-                    <View style={styles.wowBadgeRow}>
-                      <Text style={styles.actionTitle}>{t('scan_receipt_title')}</Text>
-                      <View style={styles.wowBadge}>
-                        <Text style={styles.wowBadgeText}>AI VISION</Text>
-                      </View>
-                    </View>
-                    <Text style={styles.actionDesc}>{t('scan_receipt_desc')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-                </TouchableOpacity>
-              </BlurView>
-
-              {/* Action 3: Impulse Buy 48-Hour Chill Calculator */}
-              <BlurView
-                intensity={50}
-                tint="light"
-                style={styles.actionItemGlassWrapper}
-              >
-                <TouchableOpacity
-                  style={styles.actionItemGlass}
-                  onPress={handleOpenImpulseCalculator}
-                  activeOpacity={0.7}
-                >
-                  <View
-                    style={[
-                      styles.actionIconBox,
-                      { backgroundColor: 'rgba(254, 243, 199, 0.7)' },
-                    ]}
-                  >
-                    <Text style={{ fontSize: 22 }}>⏳</Text>
-                  </View>
-                  <View style={styles.actionTextBox}>
-                    <View style={styles.wowBadgeRow}>
-                      <Text style={styles.actionTitle}>{t('chill_calc_title')}</Text>
-                      <View
-                        style={[
-                          styles.wowBadge,
-                          { backgroundColor: 'rgba(254, 243, 199, 0.75)' },
-                        ]}
-                      >
-                        <Text style={[styles.wowBadgeText, { color: '#D97706' }]}>
-                          IMPULSE RULE
-                        </Text>
-                      </View>
-                    </View>
-                    <Text style={styles.actionDesc}>{t('chill_calc_desc')}</Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-                </TouchableOpacity>
-              </BlurView>
-
-              <TouchableOpacity
-                style={styles.cancelSheetBtn}
-                onPress={() => setIsFabMenuOpen(false)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.cancelSheetText}>{t('cancel')}</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        )}
 
         {/* Bank Auto-Spending Simulator — inline View overlay */}
         {isSimulatePickerOpen && (
@@ -1510,19 +1388,17 @@ export default function HomeScreen() {
           onSaveReceipt={handleSaveScannedReceipt}
         />
 
-        {/* Impulse Buy 48-Hour Chill Calculator Modal */}
-        <ImpulseCalculatorModal
-          visible={isImpulseModalOpen}
-          onClose={() => setIsImpulseModalOpen(false)}
-          onStartChillLock={handleStartImpulseLock}
-        />
-
         {/* MANUAL LOG TRANSACTION MODAL */}
         <Modal
           visible={isLogModalOpen}
           animationType="slide"
           presentationStyle="fullScreen"
           onRequestClose={() => setIsLogModalOpen(false)}
+          onShow={() => {
+            if (Platform.OS !== 'web') {
+              setTimeout(() => logAmountInputRef.current?.focus(), 100);
+            }
+          }}
         >
           <SafeAreaView style={styles.logModalSafeArea}>
             <KeyboardAvoidingView
@@ -1609,6 +1485,7 @@ export default function HomeScreen() {
                 <View style={styles.logAmountSection}>
                   <Text style={styles.logAmountCurrencyLabel}>RM</Text>
                   <TextInput
+                    ref={logAmountInputRef}
                     style={styles.logAmountInput}
                     placeholder="0.00"
                     placeholderTextColor="#CBD5E1"
@@ -1906,8 +1783,8 @@ export default function HomeScreen() {
                       },
                     ]}
                   >
-                    {selectedItemTransaction.type === 'income' ? '+' : '-'}RM
-                    {Number(selectedItemTransaction.amount).toFixed(2)}
+                    {selectedItemTransaction.type === 'income' ? '+' : '-'}
+                    {formatRM(selectedItemTransaction.amount)}
                   </Text>
 
                   <Text style={styles.txDetailHeroCategory}>
@@ -2180,13 +2057,13 @@ export default function HomeScreen() {
                       },
                     ]}
                   >
-                    RM{selectedExpenseDetail?.amount}
+                    {formatRM(selectedExpenseDetail?.amount)}
                   </Text>
 
                   {selectedExpenseDetail?.limit && (
                     <View style={styles.limitBadgeRow}>
                       <Text style={styles.limitBadgeText}>
-                        Monthly Limit: RM{selectedExpenseDetail.limit} (
+                        Monthly Limit: {formatRM(selectedExpenseDetail.limit)} (
                         {Math.round(
                           (selectedExpenseDetail.amount / selectedExpenseDetail.limit) * 100
                         )}
@@ -2232,8 +2109,8 @@ export default function HomeScreen() {
                           },
                         ]}
                       >
-                        {selectedExpenseDetail?.type === 'income' ? '+' : '-'}RM
-                        {selectedExpenseDetail?.amount}
+                        {selectedExpenseDetail?.type === 'income' ? '+' : '-'}
+                        {formatRM(selectedExpenseDetail?.amount)}
                       </Text>
                       <Ionicons
                         name="chevron-forward"
@@ -2319,13 +2196,13 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 110,
+    paddingBottom: 156,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 20,
+    marginBottom: 16,
   },
   headerRightActions: {
     flexDirection: 'row',
@@ -2365,23 +2242,13 @@ const styles = StyleSheet.create({
   heroCardContainer: {
     borderRadius: 18,
     overflow: 'hidden',
-    marginBottom: 16,
+    marginBottom: 12,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 0,
-  },
-  heroGlassBlur: {
-    borderRadius: 18,
-    overflow: 'hidden',
   },
   heroGlassGradient: {
-    paddingHorizontal: 22,
-    paddingTop: 20,
-    paddingBottom: 22,
+    paddingHorizontal: 20,
+    paddingTop: 18,
+    paddingBottom: 20,
     borderRadius: 18,
   },
   heroTopRow: {
@@ -2448,11 +2315,12 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   heroBalanceNumber: {
-    fontSize: 48,
+    fontSize: 44,
     fontWeight: '700',
     color: '#0D0E15',
     letterSpacing: -1,
     flexShrink: 1,
+    fontVariant: ['tabular-nums'],
   },
   heroBottomRow: {
     flexDirection: 'row',
@@ -2475,6 +2343,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#0D0E15',
+    fontVariant: ['tabular-nums'],
   },
 
   // Daily Limit Card
@@ -2499,14 +2368,15 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   dailyLimitRatioText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
   },
   debtInlineRow: {
     marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0, 0, 0, 0.04)',
+    borderTopColor: 'rgba(0, 0, 0, 0.05)',
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -2521,6 +2391,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: '700',
     color: '#9264ff',
+    fontVariant: ['tabular-nums'],
   },
 
   // Quick Action Buttons (Bills & Receipts)
@@ -2532,14 +2403,13 @@ const styles = StyleSheet.create({
   quickActionCard: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    paddingVertical: 14,
+    borderRadius: 14,
+    paddingVertical: 12,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   quickActionTitle: {
     fontSize: 14,
@@ -2606,15 +2476,20 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 6,
-    marginBottom: 16,
+    marginTop: 4,
+    marginBottom: 10,
+  },
+  sectionHeaderText: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#0D0E15',
   },
   sectionTitle: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontSize: 18,
+    fontWeight: '700',
     color: '#0D0E15',
-    marginBottom: 16,
-    marginTop: 6,
+    marginBottom: 10,
+    marginTop: 4,
   },
   sectionActionLink: {
     fontSize: 13,
@@ -2630,7 +2505,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
     padding: 16,
     marginBottom: 16,
   },
@@ -2638,7 +2512,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: 5,
+    paddingVertical: 4,
   },
   itemLeft: {
     flexDirection: 'row',
@@ -2649,9 +2523,17 @@ const styles = StyleSheet.create({
   itemTextWrap: {
     flex: 1,
   },
-  emojiIcon: {
-    fontSize: 22,
+  emojiBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 12,
+  },
+  emojiIcon: {
+    fontSize: 19,
   },
   itemTitle: {
     fontSize: 15,
@@ -2673,6 +2555,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#0D0E15',
+    fontVariant: ['tabular-nums'],
   },
   progressBarBackground: {
     height: 6,
@@ -2798,20 +2681,15 @@ const styles = StyleSheet.create({
   // FAB
   fab: {
     position: 'absolute',
-    bottom: 95,
+    bottom: Platform.OS === 'ios' ? 98 : 90,
     right: 20,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#9264ff',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 101,
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 0,
   },
   modalOverlay: {
     position: 'absolute',
@@ -2860,29 +2738,15 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    borderRadius: 18,
+    borderRadius: 14,
     padding: 14,
-    marginBottom: 12,
+    marginBottom: 10,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
-  },
-  actionItemGlassWrapper: {
-    borderRadius: 18,
-    overflow: 'hidden',
-    marginBottom: 12,
-    borderWidth: 0,
-    borderColor: 'rgba(255, 255, 255, 0.45)',
-  },
-  actionItemGlass: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 14,
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
   },
   actionIconBox: {
-    width: 46,
-    height: 46,
-    borderRadius: 23,
+    width: 44,
+    height: 44,
+    borderRadius: 14,
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 14,
@@ -2952,12 +2816,11 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   logCancelBtn: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    borderWidth: 0.5,
-    borderColor: '#E2E8F0',
+    borderWidth: 0,
   },
   logCancelText: {
     color: '#9264ff',
@@ -2996,8 +2859,7 @@ const styles = StyleSheet.create({
   },
   logSegmentTabActive: {
     backgroundColor: '#FFFFFF',
-    borderWidth: 0.5,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
+    borderWidth: 0,
   },
   logSegmentText: {
     fontSize: 14,
@@ -3220,11 +3082,10 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 0.5,
-    borderColor: '#F1F5F9',
+    borderWidth: 0,
   },
   detailHeaderTitle: {
     fontSize: 18,
@@ -3295,8 +3156,7 @@ const styles = StyleSheet.create({
   detailTransactionCard: {
     backgroundColor: '#F8FAFC',
     borderRadius: 18,
-    borderWidth: 0.5,
-    borderColor: 'rgba(0,0,0,0.04)',
+    borderWidth: 0,
     paddingHorizontal: 16,
     paddingVertical: 16,
     flexDirection: 'row',
@@ -3344,8 +3204,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 24,
     padding: 24,
-    borderWidth: 0.5,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
+    borderWidth: 0,
   },
   editLimitHeader: {
     flexDirection: 'row',
@@ -3367,8 +3226,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    borderWidth: 0.5,
-    borderColor: '#E2E8F0',
+    borderWidth: 0,
     borderRadius: 16,
     paddingHorizontal: 16,
     height: 52,
@@ -3469,8 +3327,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#F8FAFC',
     borderRadius: 22,
-    borderWidth: 0.5,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
+    borderWidth: 0,
     paddingHorizontal: 16,
     paddingVertical: 6,
     marginBottom: 16,
@@ -3509,9 +3366,7 @@ const styles = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 18,
-    borderWidth: 0.5,
-    borderStyle: 'dashed',
-    borderColor: '#CBD5E1',
+    borderWidth: 0,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center',
     alignItems: 'center',

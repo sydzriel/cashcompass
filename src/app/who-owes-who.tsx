@@ -17,6 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AppBackground from '../components/AppBackground';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
+import { formatRM } from '../utils/formatCurrency';
 
 type TabType = 'owed_to_you' | 'you_owe' | 'settled';
 
@@ -89,8 +90,8 @@ export default function WhoOwesWhoScreen() {
     Alert.alert(
       isBM ? 'Rekod Ditambah' : 'Record Added',
       isBM
-        ? `RM ${parsedAmount.toFixed(2)} untuk ${trimmedName} telah disimpan.`
-        : `RM ${parsedAmount.toFixed(2)} for ${trimmedName} recorded successfully.`
+        ? `${formatRM(parsedAmount)} untuk ${trimmedName} telah disimpan.`
+        : `${formatRM(parsedAmount)} for ${trimmedName} recorded successfully.`
     );
   };
 
@@ -168,7 +169,7 @@ export default function WhoOwesWhoScreen() {
                 <View style={[styles.indicatorDot, styles.dotGreen]} />
               </View>
               <Text style={styles.cardHeaderLabel}>{t('others_owe_you')}</Text>
-              <Text style={styles.cardAmount}>RM {othersOweTotal.toFixed(2)}</Text>
+              <Text style={styles.cardAmount}>{formatRM(othersOweTotal)}</Text>
               <Text style={styles.cardPeopleCount}>
                 {othersOweYouRecords.length} {isBM ? 'orang' : 'people'}
               </Text>
@@ -180,7 +181,7 @@ export default function WhoOwesWhoScreen() {
                 <View style={[styles.indicatorDot, styles.dotAmber]} />
               </View>
               <Text style={styles.cardHeaderLabel}>{t('you_owe_others')}</Text>
-              <Text style={styles.cardAmount}>RM {youOweTotal.toFixed(2)}</Text>
+              <Text style={styles.cardAmount}>{formatRM(youOweTotal)}</Text>
               <Text style={styles.cardPeopleCount}>
                 {youOweOthersRecords.length} {isBM ? 'orang' : 'people'}
               </Text>
@@ -284,8 +285,9 @@ export default function WhoOwesWhoScreen() {
                         record.type === 'owed_to_you' ? styles.amountGreen : styles.amountAmber,
                       ]}
                     >
-                      {record.type === 'owed_to_you' ? '+' : '-'} RM{' '}
-                      {record.amount.toFixed(2)}
+                      {formatRM(record.amount, {
+                        sign: record.type === 'owed_to_you' ? '+' : '-',
+                      })}
                     </Text>
                     <TouchableOpacity
                       activeOpacity={0.7}
@@ -475,7 +477,7 @@ export default function WhoOwesWhoScreen() {
                     {isBM ? 'Bahagian Setiap Orang' : 'Per Person Share'}
                   </Text>
                   <Text style={styles.splitResultAmount}>
-                    RM {splitPerPerson.toFixed(2)}
+                    {formatRM(splitPerPerson)}
                   </Text>
                 </View>
               )}

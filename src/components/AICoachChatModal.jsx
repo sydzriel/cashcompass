@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -16,11 +15,12 @@ import {
   View,
 } from 'react-native';
 
-import { generateUniqueId } from '../context/AppContext';
+import { generateUniqueId, MONTH_NAMES_FULL, MONTH_NAMES_SHORT } from '../context/AppContext';
+import { formatRM } from '../utils/formatCurrency';
 
 const quickPrompts = [
-  '💡 Bagaimana nak jimat RM100 bulan ini?',
-  '👟 Boleh saya beli kasut baru RM250?',
+  '💡 Bagaimana nak jimat RM100.00 bulan ini?',
+  '👟 Boleh saya beli kasut baru RM250.00?',
   '📊 Analisis komitmen sewa & bil saya',
   '🥪 Tips jimat makan pelajar kampus',
   '🎓 Strategi urus elaun & PTPTN',
@@ -33,13 +33,16 @@ export default function AICoachChatModal({
   totalExpenses = 301,
   leftThisMonth = 499,
 }) {
+  const now = new Date();
+  const currentMonthFull = `${MONTH_NAMES_FULL[now.getMonth()]} ${now.getFullYear()}`;
+  const currentMonthShort = `${MONTH_NAMES_SHORT[now.getMonth()]} ${now.getFullYear()}`;
   const savingsRate = totalIncome > 0 ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) : 0;
 
   const [messages, setMessages] = useState([
     {
       id: 'msg-1',
       sender: 'coach',
-      text: `Hai Syed! 🎓 Saya Compass AI Coach anda.\n\nBerdasarkan data Oktober 2026, anda telah membelanjakan RM${totalExpenses} daripada elaun RM${totalIncome} anda (Kadar Simpanan: ${savingsRate}% • Baki: RM${leftThisMonth}).\n\nPrestasi kewangan anda sangat sihat! Ada apa-apa rancangan atau perbelanjaan yang ingin kita bincangkan bersama hari ini?`,
+      text: `Hai Syed! 🎓 Saya Compass AI Coach anda.\n\nBerdasarkan data ${currentMonthFull}, anda telah membelanjakan ${formatRM(totalExpenses)} daripada elaun ${formatRM(totalIncome)} anda (Kadar Simpanan: ${savingsRate}% • Baki: ${formatRM(leftThisMonth)}).\n\nPrestasi kewangan anda sangat sihat! Ada apa-apa rancangan atau perbelanjaan yang ingin kita bincangkan bersama hari ini?`,
       time: 'Just now',
     },
   ]);
@@ -60,26 +63,26 @@ export default function AICoachChatModal({
     const lower = userText.toLowerCase();
 
     if (lower.includes('jimat') || lower.includes('100') || lower.includes('save')) {
-      return `Bagus soalan tu! Untuk jimat RM100 bulan ini:\n\n1. ☕ Hadkan Kopi Kafe: Gantikan kopi harian (RM12/cawan) kepada bancuh sendiri di hostel 3 hari seminggu. Penjimatan: ~RM36.\n2. 📱 Semak Subscriptions: Gabungkan pelan keluarga untuk iCloud/Spotify bersama rakan sebilik. Penjimatan: ~RM15.\n3. 🍱 Masak Simple / Jimat Makan Malam: Masak mee/nasi di kolej waktu malam sekurang-kurangnya 2x seminggu. Penjimatan: ~RM50.\n\nJumlah potensi penjimatan: RM101/bulan! 🎯`;
+      return `Bagus soalan tu! Untuk jimat RM100.00 bulan ini:\n\n1. ☕ Hadkan Kopi Kafe: Gantikan kopi harian (RM12.00/cawan) kepada bancuh sendiri di hostel 3 hari seminggu. Penjimatan: ~RM36.00.\n2. 📱 Semak Subscriptions: Gabungkan pelan keluarga untuk iCloud/Spotify bersama rakan sebilik. Penjimatan: ~RM15.00.\n3. 🍱 Masak Simple / Jimat Makan Malam: Masak mee/nasi di kolej waktu malam sekurang-kurangnya 2x seminggu. Penjimatan: ~RM50.00.\n\nJumlah potensi penjimatan: RM101.00/bulan! 🎯`;
     }
 
     if (lower.includes('kasut') || lower.includes('250') || lower.includes('beli') || lower.includes('shoe')) {
-      return `Mari kita buat kiraan 'Impulse Check' 🧐:\n\n• Harga Kasut: RM250\n• Baki anda bulan ini: RM${leftThisMonth}\n• Bajet harian anda: ~RM25/hari\n\nKasut ini bersamaan 10 hari wang belanja anda! Walaupun baki mencukupi, membelinya akan mengurangkan simpanan anda sebanyak 50%.\n\nCadangan saya: Aktifkan '48-Hour Chill Lock' dalam aplikasi. Jika selepas 2 hari anda masih benar-benar memerlukannya, baru pertimbangkan pembelian. Setuju? 👍`;
+      return `Mari kita buat kiraan 'Impulse Check' 🧐:\n\n• Harga Kasut: RM250.00\n• Baki anda bulan ini: ${formatRM(leftThisMonth)}\n• Bajet harian anda: ~RM25.00/hari\n\nKasut ini bersamaan 10 hari wang belanja anda! Walaupun baki mencukupi, membelinya akan mengurangkan simpanan anda sebanyak 50%.\n\nCadangan saya: Aktifkan '48-Hour Chill Lock' dalam aplikasi. Jika selepas 2 hari anda masih benar-benar memerlukannya, baru pertimbangkan pembelian. Setuju? 👍`;
     }
 
     if (lower.includes('sewa') || lower.includes('bil') || lower.includes('komitmen') || lower.includes('rent')) {
-      return `Analisis Komitmen Anda 🏠:\n\n• Sewa Bilik: RM150 (18.7% daripada pendapatan)\n• Utiliti & WiFi: RM30 (3.7%)\n• Subscriptions: RM9 (1.1%)\n\nJumlah komitmen tetap ialah RM189 (~23.6%).\n\nNisbah ini SANGAT CEMERLANG untuk pelajar IPT kerana piawaian 50/30/20 mencadangkan komitmen keperluan di bawah 50%. Anda berada dalam zon selamat! ✨`;
+      return `Analisis Komitmen Anda 🏠:\n\n• Sewa Bilik: RM150.00 (18.7% daripada pendapatan)\n• Utiliti & WiFi: RM30.00 (3.7%)\n• Subscriptions: RM9.00 (1.1%)\n\nJumlah komitmen tetap ialah RM189.00 (~23.6%).\n\nNisbah ini SANGAT CEMERLANG untuk pelajar IPT kerana piawaian 50/30/20 mencadangkan komitmen keperluan di bawah 50%. Anda berada dalam zon selamat! ✨`;
     }
 
     if (lower.includes('makan') || lower.includes('kampus') || lower.includes('food')) {
-      return `Tips Bajet Makan Pelajar IPT 🥪:\n\n1. Ambil lauk bersukat di kafe fakulti (1 nasi + 1 sayur + 1 ayam biasa = RM7-8).\n2. Bawa botol air mineral sendiri setiap hari (jimat RM3-5 sehari!).\n3. Beli buah & oat pek besar untuk sarapan pagi pantas di kolej.\n4. Elakkan GrabFood jika berjalan kaki ke kedai berdekatan hanya 5 minit.`;
+      return `Tips Bajet Makan Pelajar IPT 🥪:\n\n1. Ambil lauk bersukat di kafe fakulti (1 nasi + 1 sayur + 1 ayam biasa = RM7.00–RM8.00).\n2. Bawa botol air mineral sendiri setiap hari (jimat RM3.00–RM5.00 sehari!).\n3. Beli buah & oat pek besar untuk sarapan pagi pantas di kolej.\n4. Elakkan GrabFood jika berjalan kaki ke kedai berdekatan hanya 5 minit.`;
     }
 
     if (lower.includes('ptptn') || lower.includes('elaun') || lower.includes('simpan')) {
-      return `Formula Agihan Elaun Pelajar 🎓:\n\n• 50% Keperluan (Makan, Sewa, Pengangkutan): RM400\n• 30% Kehendak Santai (Keluar bersama kawan): RM240\n• 20% Simpanan Kecemasan / Pelaburan: RM160\n\nDengan mengekalkan kadar simpanan semasa anda sebanyak ${savingsRate}%, anda bakal memiliki dana kecemasan sekurang-kurangnya RM1,500 menjelang hujung semester! 🚀`;
+      return `Formula Agihan Elaun Pelajar 🎓:\n\n• 50% Keperluan (Makan, Sewa, Pengangkutan): RM400.00\n• 30% Kehendak Santai (Keluar bersama kawan): RM240.00\n• 20% Simpanan Kecemasan / Pelaburan: RM160.00\n\nDengan mengekalkan kadar simpanan semasa anda sebanyak ${savingsRate}%, anda bakal memiliki dana kecemasan sekurang-kurangnya RM1,500.00 menjelang hujung semester! 🚀`;
     }
 
-    return `Terima kasih atas soalan itu! Sebagai pelajar, kunci kestabilan kewangan adalah konsistensi mengesan perbelanjaan kecil setiap hari (seperti kopi RM12 atau snek). Baki semasa anda adalah RM${leftThisMonth}, yang berada dalam kedudukan sangat baik. Ada perkara khusus lain yang anda ingin rancang? 😊`;
+    return `Terima kasih atas soalan itu! Sebagai pelajar, kunci kestabilan kewangan adalah konsistensi mengesan perbelanjaan kecil setiap hari (seperti kopi RM12.00 atau snek). Baki semasa anda adalah ${formatRM(leftThisMonth)}, yang berada dalam kedudukan sangat baik. Ada perkara khusus lain yang anda ingin rancang? 😊`;
   };
 
   const handleSendMessage = (textToSend = inputText) => {
@@ -122,19 +125,14 @@ export default function AICoachChatModal({
         locations={[0, 0.45, 1]}
         style={styles.gradientContainer}
       >
-        {/* Liquid Glass overlay */}
-        <BlurView
-          intensity={50}
-          tint="light"
-          style={styles.glassOverlay}
-        >
+        <View style={styles.glassOverlay}>
         <SafeAreaView style={styles.safeArea}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
             style={{ flex: 1 }}
           >
-            {/* Header with Glass Backdrop */}
-            <BlurView intensity={50} tint="light" style={styles.headerBlur}>
+            {/* Header */}
+            <View style={styles.headerBlur}>
               <View style={styles.header}>
               <View style={styles.coachHeaderInfo}>
                 <View style={styles.coachAvatar}>
@@ -155,13 +153,13 @@ export default function AICoachChatModal({
                 <Ionicons name="close" size={22} color="#0D0E15" />
               </TouchableOpacity>
               </View>
-            </BlurView>
+            </View>
 
             {/* Context Pill (Live Financial Standing) */}
             <View style={styles.statsPill}>
               <Ionicons name="analytics" size={16} color="#9264ff" style={{ marginRight: 6 }} />
-              <Text style={styles.statsPillText}>
-                Oct 2026: RM{totalExpenses} spent • {savingsRate}% savings rate • RM{leftThisMonth} left
+              <Text style={styles.statsPillText} numberOfLines={1}>
+                {currentMonthShort}: {formatRM(totalExpenses)} spent • {savingsRate}% saved • {formatRM(leftThisMonth)} left
               </Text>
             </View>
 
@@ -278,7 +276,7 @@ export default function AICoachChatModal({
             </View>
           </KeyboardAvoidingView>
         </SafeAreaView>
-        </BlurView>
+        </View>
       </LinearGradient>
     </Modal>
   );

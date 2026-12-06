@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, TouchableOpacity, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
+import { formatRM } from '../utils/formatCurrency';
 
 function polarToCartesian(cx, cy, radius, angleInDegrees) {
   const angleInRadians = ((angleInDegrees - 90) * Math.PI) / 180.0;
@@ -80,8 +81,8 @@ export default function InteractivePieChart({
           <Text style={[styles.centerLabel, compact && styles.centerLabelCompact]} numberOfLines={1}>
             {centerLabel}
           </Text>
-          <Text style={[styles.centerAmount, compact && styles.centerAmountCompact, { color: '#94A3B8' }]}>
-            RM0
+          <Text style={[styles.centerAmount, compact && styles.centerAmountCompact, { color: '#666666' }]}>
+            {formatRM(0)}
           </Text>
         </View>
       </View>
@@ -182,7 +183,7 @@ export default function InteractivePieChart({
           numberOfLines={1}
           adjustsFontSizeToFit
         >
-          RM{displayAmount >= 1000 ? displayAmount.toFixed(0) : displayAmount.toFixed(displayAmount % 1 === 0 ? 0 : 2)}
+          {formatRM(displayAmount)}
         </Text>
         {!!displaySub && (
           <Text
@@ -229,13 +230,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   centerSub: {
-    fontSize: 10,
+    fontSize: 11,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#666666',
     marginTop: 2,
     textAlign: 'center',
   },
   centerSubCompact: {
-    fontSize: 9,
+    fontSize: 10,
   },
 });

@@ -20,6 +20,7 @@ import AppBackground from '../../components/AppBackground';
 import EditProfileModal from '../../components/EditProfileModal';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatRM } from '../../utils/formatCurrency';
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -208,12 +209,12 @@ export default function ProfileScreen() {
         Alert.alert(
           '🔄 ' + t('menu_recurring'),
           language === 'BM'
-            ? `Anda mempunyai ${recurringExpenses.length} komitmen berulang aktif berjumlah RM ${(
+            ? `Anda mempunyai ${recurringExpenses.length} komitmen berulang aktif berjumlah ${formatRM(
               recurringExpenses.reduce((sum, it) => sum + it.amount, 0)
-            ).toFixed(2)}/bulan.`
-            : `You have ${recurringExpenses.length} active recurring commitments totaling RM ${(
+            )}/bulan.`
+            : `You have ${recurringExpenses.length} active recurring commitments totaling ${formatRM(
               recurringExpenses.reduce((sum, it) => sum + it.amount, 0)
-            ).toFixed(2)}/month.`
+            )}/month.`
         );
         break;
       case 'smart_automation':
@@ -248,7 +249,7 @@ export default function ProfileScreen() {
   };
 
   return (
-    <AppBackground opacity={1.0} style={styles.gradientContainer}>
+    <AppBackground style={styles.gradientContainer}>
       <SafeAreaView edges={['top', 'left', 'right']} style={styles.safeArea}>
         <StatusBar barStyle="dark-content" backgroundColor="transparent" translucent />
 
@@ -331,12 +332,12 @@ export default function ProfileScreen() {
           </View>
 
           {/* ==================================================== */}
-          {/* 4. ACCOUNT SECTION (List Container Layout) */}
+          {/* 4. ACCOUNT SECTION (Regular Settings vs Destructive) */}
           {/* ==================================================== */}
           <View style={styles.sectionContainer}>
             <Text style={styles.sectionTitle}>{t('account_section')}</Text>
             <View style={styles.card}>
-              {/* Item 1: Edit Profile */}
+              {/* Regular Setting: Edit Profile */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 style={styles.listItem}
@@ -346,28 +347,28 @@ export default function ProfileScreen() {
                   <View style={styles.listIconContainer}>
                     <Text style={styles.listEmoji}>✏️</Text>
                   </View>
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={styles.listTitle}>{t('menu_edit_profile')}</Text>
                     <Text style={styles.listSubtitle}>{t('menu_edit_profile_desc')}</Text>
                   </View>
                 </View>
                 <Text style={styles.chevron}>›</Text>
               </TouchableOpacity>
+            </View>
 
-              <View style={styles.divider} />
-
-              {/* Item 2: Clear all of my data */}
+            {/* Separated Destructive Account Actions */}
+            <View style={styles.dangerCard}>
               <TouchableOpacity
                 activeOpacity={0.7}
                 style={styles.listItem}
                 onPress={handleClearAllData}
               >
                 <View style={styles.listLeft}>
-                  <View style={styles.listIconContainer}>
+                  <View style={[styles.listIconContainer, styles.dangerIconContainer]}>
                     <Text style={styles.listEmoji}>🗑️</Text>
                   </View>
-                  <View>
-                    <Text style={styles.listTitle}>{t('menu_clear_data')}</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.listTitle, styles.dangerText]}>{t('menu_clear_data')}</Text>
                     <Text style={styles.listSubtitle}>{t('menu_clear_data_desc')}</Text>
                   </View>
                 </View>
@@ -376,17 +377,16 @@ export default function ProfileScreen() {
 
               <View style={styles.divider} />
 
-              {/* Item 3: Sign Out (Red accent button) */}
               <TouchableOpacity
                 activeOpacity={0.7}
                 style={styles.listItem}
                 onPress={handleSignOut}
               >
                 <View style={styles.listLeft}>
-                  <View style={styles.listIconContainer}>
+                  <View style={[styles.listIconContainer, styles.dangerIconContainer]}>
                     <Text style={styles.listEmoji}>🚪</Text>
                   </View>
-                  <View>
+                  <View style={{ flex: 1 }}>
                     <Text style={[styles.listTitle, styles.dangerText]}>{t('menu_sign_out')}</Text>
                     <Text style={styles.listSubtitle}>{t('menu_sign_out_desc')}</Text>
                   </View>
@@ -493,7 +493,7 @@ export default function ProfileScreen() {
                 <View style={styles.loanResultCard}>
                   <Text style={styles.loanResultLabel}>Estimated Monthly Installment</Text>
                   <Text style={styles.loanResultValue}>
-                    RM {monthlyInstallment.toFixed(2)}
+                    {formatRM(monthlyInstallment)}
                   </Text>
                 </View>
               )}
@@ -531,31 +531,30 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 110, // per design.md: 110px paddingBottom to clear floating tab bar
+    paddingBottom: 120,
     alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 24, // per design.md: 24px, Semi-Bold
+    fontSize: 24,
     fontWeight: '600',
-    color: '#0D0E15', // per design.md: Teks Utama #0D0E15
-    marginBottom: 20,
+    color: '#0D0E15',
+    marginBottom: 16,
     textAlign: 'center',
     letterSpacing: -0.3,
   },
   avatarSection: {
     alignItems: 'center',
-    marginBottom: 24,
+    marginBottom: 20,
   },
   avatarPlaceholder: {
-    width: 88,
-    height: 88,
-    borderRadius: 44,
+    width: 84,
+    height: 84,
+    borderRadius: 42,
     backgroundColor: '#F4EDFF',
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 12,
     borderWidth: 0,
-    borderColor: 'rgba(146, 100, 255, 0.25)',
   },
   avatarInitial: {
     fontSize: 30,
@@ -593,36 +592,41 @@ const styles = StyleSheet.create({
   },
   // Square rounded card (aspect-square) with centered emoji and text label below
   gridCard: {
-    backgroundColor: '#FFFFFF', // per design.md: #FFFFFF
-    borderRadius: 18, // per design.md: 18px untuk kad
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)', // per design.md: borderWidth 1, rgba(0, 0, 0, 0.04)
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
-    paddingHorizontal: 4,
+    paddingHorizontal: 6,
     aspectRatio: 1,
   },
   gridEmoji: {
-    fontSize: 26,
-    marginBottom: 5,
+    fontSize: 24,
+    marginBottom: 6,
     textAlign: 'center',
   },
   gridLabel: {
-    fontSize: 10.5,
+    fontSize: 11,
     fontWeight: '600',
     color: '#0D0E15',
     textAlign: 'center',
-    lineHeight: 13,
+    lineHeight: 14,
   },
-  // Full-width Flat White Card per design.md
   card: {
     width: '100%',
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
     overflow: 'hidden',
+  },
+  dangerCard: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    borderWidth: 0,
+    overflow: 'hidden',
+    marginTop: 12,
   },
   listItem: {
     flexDirection: 'row',
@@ -645,16 +649,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginRight: 12,
   },
+  dangerIconContainer: {
+    backgroundColor: '#FEF2F2',
+  },
   listEmoji: {
     fontSize: 18,
   },
   listTitle: {
-    fontSize: 15, // per design.md: 15px, Medium
+    fontSize: 15,
     fontWeight: '500',
     color: '#0D0E15',
   },
   listSubtitle: {
-    fontSize: 14, // per design.md: 14px, Regular
+    fontSize: 13,
     fontWeight: '400',
     color: '#666666',
     marginTop: 2,
@@ -662,7 +669,7 @@ const styles = StyleSheet.create({
   chevron: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#999999',
+    color: '#666666',
     marginLeft: 8,
   },
   dangerText: {

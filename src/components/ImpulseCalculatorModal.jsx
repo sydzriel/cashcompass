@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native';
 import { useApp } from '../context/AppContext';
+import { formatRM } from '../utils/formatCurrency';
 
 const quickItemPresets = [
   { name: 'Sony Wireless Headphones', price: '249', emoji: '🎧' },
@@ -156,7 +157,9 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
                   activeOpacity={0.7}
                 >
                   <Text style={{ fontSize: 16, marginRight: 6 }}>{pr.emoji}</Text>
-                  <Text style={styles.presetChipText}>{pr.name} (RM{pr.price})</Text>
+                  <Text style={styles.presetChipText}>
+                    {pr.name} ({formatRM(pr.price)})
+                  </Text>
                 </TouchableOpacity>
               ))}
             </ScrollView>
@@ -208,7 +211,9 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
                   <View style={styles.statBox}>
                     <Text style={styles.statLabel}>Days of Daily Budget</Text>
                     <Text style={styles.statBigValue}>{daysOfAllowance} days</Text>
-                    <Text style={styles.statSub}>Based on RM{dailyDiscretionaryBudget}/day student budget</Text>
+                    <Text style={styles.statSub}>
+                      Based on {formatRM(dailyDiscretionaryBudget)}/day student budget
+                    </Text>
                   </View>
 
                   <View style={styles.statBox}>

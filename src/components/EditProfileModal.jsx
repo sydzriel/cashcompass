@@ -512,8 +512,7 @@ const styles = StyleSheet.create({
   },
   avatarOptionButtonActive: {
     backgroundColor: '#F4EDFF',
-    borderColor: '#9264ff',
-    borderWidth: 1.5,
+    borderWidth: 0,
   },
   avatarOptionText: {
     fontSize: 18,

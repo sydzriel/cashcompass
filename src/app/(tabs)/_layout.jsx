@@ -12,11 +12,11 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab, navigation }
 
   return (
     <View style={styles.tabBarContainer}>
-      <BlurView
-        intensity={30}
-        tint="light"
-        style={styles.floatingBar}
-      >
+        <BlurView
+          intensity={18}
+          tint="light"
+          style={styles.floatingBar}
+        >
         <View style={styles.floatingBarInner}>
           {state.routes.map((route, index) => {
             const isFocused = state.index === index;
@@ -70,13 +70,14 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab, navigation }
               >
                 <Ionicons
                   name={iconName}
-                  size={22}
-                  color={isFocused ? '#9264ff' : '#666666'}
+                  size={21}
+                  color={isFocused ? '#9264ff' : '#555963'}
                 />
                 <Text
+                  numberOfLines={1}
                   style={[
                     styles.tabLabel,
-                    { color: isFocused ? '#9264ff' : '#666666' },
+                    { color: isFocused ? '#9264ff' : '#555963' },
                     isFocused && styles.activeTabLabel,
                   ]}
                 >
@@ -118,12 +119,11 @@ const styles = StyleSheet.create({
     zIndex: 100,
   },
   floatingBar: {
-    borderRadius: 36,
+    borderRadius: 32,
     overflow: 'hidden',
     width: '100%',
     maxWidth: 390,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   floatingBarInner: {
     flexDirection: 'row',
@@ -131,14 +131,14 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+    backgroundColor: 'rgba(255, 255, 255, 0.86)',
   },
   tabItem: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 8,
-    borderRadius: 28,
+    borderRadius: 24,
     marginHorizontal: 2,
   },
   activeTabPill: {

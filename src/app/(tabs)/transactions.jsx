@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -30,6 +30,7 @@ import {
   useApp,
 } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatRM } from '../../utils/formatCurrency';
 
 const PAYMENT_METHODS = ['eWallet', 'Card', 'Cash', 'Bank'];
 
@@ -82,12 +83,12 @@ export default function TransactionsScreen() {
   const [categoryFilter, setCategoryFilter] = useState('All');
 
   // Modals visibility
-  const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
   const [isLogModalOpen, setIsLogModalOpen] = useState(false);
   const [isReceiptScannerOpen, setIsReceiptScannerOpen] = useState(false);
   const [isImpulseModalOpen, setIsImpulseModalOpen] = useState(false);
   const [scanFromLogModal, setScanFromLogModal] = useState(false);
   const [presetLogDateObj, setPresetLogDateObj] = useState(null);
+  const logAmountInputRef = useRef(null);
 
   // Detail & Edit Modal State
   const [selectedTx, setSelectedTx] = useState(null);
@@ -228,8 +229,6 @@ export default function TransactionsScreen() {
 
   // Open Log Modal
   const handleOpenManualLog = (presetDay = null) => {
-    const wasMenuOpen = isFabMenuOpen;
-    setIsFabMenuOpen(false);
     if (presetDay) {
       setSelectedDay(presetDay);
       setPresetLogDateObj(new Date(calendarYear, calendarMonthIndex, presetDay, now.getHours(), now.getMinutes()));
@@ -249,18 +248,24 @@ export default function TransactionsScreen() {
     setShowMore(false);
     setIsCustomCategory(false);
     setCustomCategoryName('');
-    if (wasMenuOpen) {
-      setTimeout(() => setIsLogModalOpen(true), 250);
-    } else {
-      setIsLogModalOpen(true);
-    }
+    setIsLogModalOpen(true);
   };
 
   // Save Scanned Receipt -> Auto-fills Log form & reopens it
   const handleSaveScannedReceipt = (receiptData) => {
+    const parsed = receiptData ? parseFloat(receiptData.amount) : NaN;
+    if (!receiptData || isNaN(parsed) || parsed <= 0) {
+      setIsReceiptScannerOpen(false);
+      if (scanFromLogModal) {
+        setScanFromLogModal(false);
+        setTimeout(() => setIsLogModalOpen(true), 300);
+      }
+      return;
+    }
+
     setTransactionType('expense');
-    setAmount(String(receiptData.amount));
-    setTransactionName(receiptData.title);
+    setAmount(parsed.toFixed(2));
+    setTransactionName(receiptData.title || '');
     setTransactionNotes(isBM ? 'Diimbas melalui AI OCR' : 'Scanned via AI Receipt OCR');
     const allCats = [...defaultExpenseCategories, ...moreExpenseCategories];
     const matched =
@@ -268,6 +273,9 @@ export default function TransactionsScreen() {
         (c) => c.name.toLowerCase() === (receiptData.category || '').toLowerCase()
       ) || defaultExpenseCategories[0];
     setSelectedCategory(matched);
+    if (moreExpenseCategories.some((c) => c.id === matched.id)) {
+      setShowMore(true);
+    }
     setIsCustomCategory(false);
     setIsReceiptScannerOpen(false);
     setScanFromLogModal(false);
@@ -427,59 +435,61 @@ export default function TransactionsScreen() {
   const activeDebtCount = debts.filter((d) => !d.isSettled).length;
   const logModalDateParts = formatDateParts(presetLogDateObj || now);
 
-  const renderTransactionCard = (tx) => {
+  const renderTransactionRow = (tx, index, listLength) => {
     const isIncome = tx.type === 'income';
     return (
-      <TouchableOpacity
-        key={tx.id}
-        style={styles.card}
-        activeOpacity={0.7}
-        onPress={() => handleOpenTxDetail(tx)}
-      >
-        <View style={styles.itemLeft}>
-          <Text style={styles.emojiIcon}>{tx.emoji || '💸'}</Text>
-          <View style={styles.txTextCol}>
-            <View style={styles.txTitleRow}>
-              <Text style={styles.itemTitle} numberOfLines={1}>
-                {tx.title}
+      <View key={tx.id}>
+        {index > 0 && <View style={styles.rowDivider} />}
+        <TouchableOpacity
+          style={styles.txRow}
+          activeOpacity={0.7}
+          onPress={() => handleOpenTxDetail(tx)}
+        >
+          <View style={styles.itemLeft}>
+            <View style={styles.emojiBadge}>
+              <Text style={styles.emojiIcon}>{tx.emoji || '💸'}</Text>
+            </View>
+            <View style={styles.txTextCol}>
+              <View style={styles.txTitleRow}>
+                <Text style={styles.itemTitle} numberOfLines={1}>
+                  {tx.title}
+                </Text>
+                {tx.isRecurring && (
+                  <View style={styles.txTagBadge}>
+                    <Text style={styles.txTagBadgeText}>🔄</Text>
+                  </View>
+                )}
+                {tx.isAutoLogged && (
+                  <View style={styles.txTagBadge}>
+                    <Text style={styles.txTagBadgeText}>⚡</Text>
+                  </View>
+                )}
+              </View>
+              <Text style={styles.itemSubtitle} numberOfLines={1}>
+                {tx.subtitle ? `${tx.subtitle} • ` : ''}
+                {tx.time || currentDateParts.time}
+                {tx.paymentMethod ? ` • ${paymentLabel(tx.paymentMethod)}` : ''}
               </Text>
-              {tx.isRecurring && (
-                <View style={styles.txTagBadge}>
-                  <Text style={styles.txTagBadgeText}>🔄</Text>
-                </View>
-              )}
-              {tx.isAutoLogged && (
-                <View style={styles.txTagBadge}>
-                  <Text style={styles.txTagBadgeText}>⚡</Text>
-                </View>
+              {!!tx.notes && (
+                <Text style={styles.txNoteText} numberOfLines={1}>
+                  {tx.notes}
+                </Text>
               )}
             </View>
-            <Text style={styles.itemSubtitle} numberOfLines={1}>
-              {tx.subtitle ? `${tx.subtitle} • ` : ''}
-              {tx.time || currentDateParts.time}
-              {tx.paymentMethod ? ` • ${paymentLabel(tx.paymentMethod)}` : ''}
-            </Text>
-            {!!tx.notes && (
-              <Text style={styles.txNoteText} numberOfLines={1}>
-                {tx.notes}
-              </Text>
-            )}
           </View>
-        </View>
-        <View style={styles.txAmountCol}>
-          <Text style={isIncome ? styles.positiveAmount : styles.negativeAmount}>
-            {isIncome
-              ? `+RM${Number(tx.amount).toFixed(2)}`
-              : `-RM${Number(tx.amount).toFixed(2)}`}
-          </Text>
-          <Ionicons name="chevron-forward" size={14} color="#CBD5E1" style={{ marginTop: 2 }} />
-        </View>
-      </TouchableOpacity>
+          <View style={styles.txAmountCol}>
+            <Text style={isIncome ? styles.positiveAmount : styles.negativeAmount}>
+              {formatRM(tx.amount, { sign: isIncome ? '+' : '-' })}
+            </Text>
+            <Ionicons name="chevron-forward" size={14} color="#CBD5E1" style={{ marginTop: 2 }} />
+          </View>
+        </TouchableOpacity>
+      </View>
     );
   };
 
   return (
-    <AppBackground opacity={1.0} style={styles.gradientContainer}>
+    <AppBackground style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
         {!isHydrated ? (
           <View style={styles.loadingState}>
@@ -587,13 +597,13 @@ export default function TransactionsScreen() {
               <View style={styles.summaryBox}>
                 <Text style={styles.summaryLabel}>{t('my_income')}</Text>
                 <Text style={styles.incomeAmount} numberOfLines={1} adjustsFontSizeToFit>
-                  RM{totalIncome.toFixed(2)}
+                  {formatRM(totalIncome)}
                 </Text>
               </View>
               <View style={styles.summaryBox}>
                 <Text style={styles.summaryLabel}>{t('my_expenses')}</Text>
                 <Text style={styles.expenseAmount} numberOfLines={1} adjustsFontSizeToFit>
-                  -RM{totalExpenses.toFixed(2)}
+                  -{formatRM(totalExpenses)}
                 </Text>
               </View>
             </View>
@@ -603,7 +613,7 @@ export default function TransactionsScreen() {
               <View>
                 {/* Search Bar */}
                 <View style={styles.searchCard}>
-                  <Ionicons name="search-outline" size={18} color="#94A3B8" />
+                  <Ionicons name="search-outline" size={18} color="#666666" />
                   <TextInput
                     style={styles.searchInput}
                     placeholder={t('search_placeholder')}
@@ -613,7 +623,7 @@ export default function TransactionsScreen() {
                   />
                   {searchQuery.length > 0 && (
                     <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8}>
-                      <Ionicons name="close-circle" size={18} color="#94A3B8" />
+                      <Ionicons name="close-circle" size={18} color="#666666" />
                     </TouchableOpacity>
                   )}
                 </View>
@@ -622,6 +632,7 @@ export default function TransactionsScreen() {
                 <ScrollView
                   horizontal
                   showsHorizontalScrollIndicator={false}
+                  style={styles.filterPillsScroll}
                   contentContainerStyle={styles.filterPillsRow}
                 >
                   {[
@@ -692,7 +703,7 @@ export default function TransactionsScreen() {
                       </Text>
                       <Text style={styles.sharedSub} numberOfLines={1}>
                         {activeDebtCount > 0
-                          ? `${t('net_owed_to_you')}: RM${othersOweTotal.toFixed(0)} • ${t('net_you_owe')}: RM${youOweTotal.toFixed(0)}`
+                          ? `${t('net_owed_to_you')}: ${formatRM(othersOweTotal)} • ${t('net_you_owe')}: ${formatRM(youOweTotal)}`
                           : t('who_owes_who_subtitle')}
                       </Text>
                     </View>
@@ -731,9 +742,13 @@ export default function TransactionsScreen() {
                   </View>
                 ) : (
                   Object.keys(groupedTransactions).map((dateKey) => (
-                    <View key={dateKey}>
+                    <View key={dateKey} style={styles.dateGroupWrap}>
                       <Text style={styles.sectionTitle}>{dateKey}</Text>
-                      {groupedTransactions[dateKey].map(renderTransactionCard)}
+                      <View style={styles.groupCard}>
+                        {groupedTransactions[dateKey].map((tx, idx) =>
+                          renderTransactionRow(tx, idx, groupedTransactions[dateKey].length)
+                        )}
+                      </View>
                     </View>
                   ))
                 )}
@@ -824,12 +839,12 @@ export default function TransactionsScreen() {
                   <Text style={styles.dayTotalText}>
                     {selectedDayExpense > 0 && (
                       <Text style={{ color: '#EF4444' }}>
-                        -RM{selectedDayExpense.toFixed(2)}{' '}
+                        -{formatRM(selectedDayExpense)}{' '}
                       </Text>
                     )}
                     {selectedDayIncome > 0 && (
                       <Text style={{ color: '#10B981' }}>
-                        +RM{selectedDayIncome.toFixed(2)}
+                        +{formatRM(selectedDayIncome)}
                       </Text>
                     )}
                   </Text>
@@ -849,7 +864,11 @@ export default function TransactionsScreen() {
                     </TouchableOpacity>
                   </View>
                 ) : (
-                  selectedDayTransactions.map(renderTransactionCard)
+                  <View style={styles.groupCard}>
+                    {selectedDayTransactions.map((tx, idx) =>
+                      renderTransactionRow(tx, idx, selectedDayTransactions.length)
+                    )}
+                  </View>
                 )}
               </View>
             )}
@@ -864,7 +883,7 @@ export default function TransactionsScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.shieldTitle}>{t('chill_shield_title')}</Text>
                     <Text style={styles.shieldBigAmount}>
-                      +RM{totalResistedSavings.toFixed(2)} {t('chill_saved_suffix')}
+                      +{formatRM(totalResistedSavings)} {t('chill_saved_suffix')}
                     </Text>
                     <Text style={styles.shieldDesc}>{t('chill_shield_desc')}</Text>
                   </View>
@@ -903,7 +922,7 @@ export default function TransactionsScreen() {
                             <Text style={styles.chillReason}>&ldquo;{item.reason}&rdquo;</Text>
                           </View>
                         </View>
-                        <Text style={styles.chillPrice}>RM{item.price.toFixed(2)}</Text>
+                        <Text style={styles.chillPrice}>{formatRM(item.price)}</Text>
                       </View>
 
                       <View style={styles.ratioRow}>
@@ -969,7 +988,7 @@ export default function TransactionsScreen() {
                               style={{ marginRight: 6 }}
                             />
                             <Text style={styles.resistActionText}>
-                              {t('i_resisted')} (+RM{item.price})
+                              {t('i_resisted')} (+{formatRM(item.price)})
                             </Text>
                           </TouchableOpacity>
 
@@ -994,96 +1013,10 @@ export default function TransactionsScreen() {
         <TouchableOpacity
           style={styles.fab}
           activeOpacity={0.85}
-          onPress={() => setIsFabMenuOpen(true)}
+          onPress={() => handleOpenManualLog()}
         >
           <Ionicons name="add" size={32} color="#FFFFFF" />
         </TouchableOpacity>
-
-        {/* FAB Action Picker */}
-        {isFabMenuOpen && (
-          <TouchableOpacity
-            style={styles.modalOverlay}
-            activeOpacity={1}
-            onPress={() => setIsFabMenuOpen(false)}
-          >
-            <View style={styles.fabMenuSheet}>
-              <View style={styles.sheetHandle} />
-              <Text style={styles.sheetTitle}>{t('choose_action')}</Text>
-              <Text style={styles.sheetSubtitle}>{t('choose_action_desc')}</Text>
-
-              <TouchableOpacity
-                style={styles.actionItem}
-                onPress={() => handleOpenManualLog()}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.actionIconBox, { backgroundColor: '#F1F5F9' }]}>
-                  <Ionicons name="create-outline" size={24} color="#0D0E15" />
-                </View>
-                <View style={styles.actionTextBox}>
-                  <Text style={styles.actionTitle}>{t('manual_input')}</Text>
-                  <Text style={styles.actionDesc}>{t('manual_input_desc')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.actionItem}
-                onPress={() => {
-                  setIsFabMenuOpen(false);
-                  setTimeout(() => setIsReceiptScannerOpen(true), 250);
-                }}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.actionIconBox, { backgroundColor: '#F4EDFF' }]}>
-                  <Text style={{ fontSize: 22 }}>📸</Text>
-                </View>
-                <View style={styles.actionTextBox}>
-                  <View style={styles.wowBadgeRow}>
-                    <Text style={styles.actionTitle}>{t('scan_receipt_title')}</Text>
-                    <View style={styles.wowBadge}>
-                      <Text style={styles.wowBadgeText}>AI VISION</Text>
-                    </View>
-                  </View>
-                  <Text style={styles.actionDesc}>{t('scan_receipt_desc')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.actionItem}
-                onPress={() => {
-                  setIsFabMenuOpen(false);
-                  setTimeout(() => setIsImpulseModalOpen(true), 250);
-                }}
-                activeOpacity={0.7}
-              >
-                <View style={[styles.actionIconBox, { backgroundColor: '#FEF3C7' }]}>
-                  <Text style={{ fontSize: 22 }}>⏳</Text>
-                </View>
-                <View style={styles.actionTextBox}>
-                  <View style={styles.wowBadgeRow}>
-                    <Text style={styles.actionTitle}>{t('chill_calc_title')}</Text>
-                    <View style={[styles.wowBadge, { backgroundColor: '#FEF3C7' }]}>
-                      <Text style={[styles.wowBadgeText, { color: '#D97706' }]}>
-                        IMPULSE RULE
-                      </Text>
-                    </View>
-                  </View>
-                  <Text style={styles.actionDesc}>{t('chill_calc_desc')}</Text>
-                </View>
-                <Ionicons name="chevron-forward" size={18} color="#94A3B8" />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                style={styles.cancelSheetBtn}
-                onPress={() => setIsFabMenuOpen(false)}
-                activeOpacity={0.8}
-              >
-                <Text style={styles.cancelSheetText}>{t('cancel')}</Text>
-              </TouchableOpacity>
-            </View>
-          </TouchableOpacity>
-        )}
 
         {/* AI Receipt Scanner Modal */}
         <AIReceiptScannerModal
@@ -1165,8 +1098,8 @@ export default function TransactionsScreen() {
                       },
                     ]}
                   >
-                    {selectedTx.type === 'income' ? '+' : '-'}RM
-                    {Number(selectedTx.amount).toFixed(2)}
+                    {selectedTx.type === 'income' ? '+' : '-'}
+                    {formatRM(selectedTx.amount)}
                   </Text>
 
                   <Text style={styles.txDetailHeroCategory}>
@@ -1350,6 +1283,11 @@ export default function TransactionsScreen() {
           animationType="slide"
           presentationStyle="fullScreen"
           onRequestClose={() => setIsLogModalOpen(false)}
+          onShow={() => {
+            if (Platform.OS !== 'web') {
+              setTimeout(() => logAmountInputRef.current?.focus(), 100);
+            }
+          }}
         >
           <SafeAreaView style={styles.logModalSafeArea}>
             <KeyboardAvoidingView
@@ -1433,6 +1371,7 @@ export default function TransactionsScreen() {
                 <View style={styles.logAmountSection}>
                   <Text style={styles.logAmountCurrencyLabel}>RM</Text>
                   <TextInput
+                    ref={logAmountInputRef}
                     style={styles.logAmountInput}
                     placeholder="0.00"
                     placeholderTextColor="#CBD5E1"
@@ -1682,7 +1621,7 @@ const styles = StyleSheet.create({
   scrollContent: {
     paddingHorizontal: 20,
     paddingTop: 16,
-    paddingBottom: 110,
+    paddingBottom: 156,
   },
   headerRow: {
     flexDirection: 'row',
@@ -1769,10 +1708,9 @@ const styles = StyleSheet.create({
   summaryBox: {
     flex: 1,
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 16,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   summaryLabel: {
     fontSize: 12,
@@ -1780,25 +1718,26 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   incomeAmount: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: '#10B981',
+    fontVariant: ['tabular-nums'],
   },
   expenseAmount: {
-    fontSize: 20,
+    fontSize: 18,
     fontWeight: '800',
     color: '#EF4444',
+    fontVariant: ['tabular-nums'],
   },
   searchCard: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 14,
     paddingHorizontal: 14,
     height: 44,
     marginBottom: 12,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   searchInput: {
     flex: 1,
@@ -1806,17 +1745,21 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
     marginLeft: 8,
   },
+  filterPillsScroll: {
+    marginHorizontal: -20,
+    marginBottom: 4,
+  },
   filterPillsRow: {
     gap: 8,
+    paddingHorizontal: 20,
     paddingBottom: 12,
   },
   filterChip: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 27,
+    paddingVertical: 8,
+    borderRadius: 12,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   filterChipActive: {
     backgroundColor: '#9264ff',
@@ -1824,7 +1767,7 @@ const styles = StyleSheet.create({
   filterChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#666666',
+    color: '#555963',
   },
   filterChipTextActive: {
     color: '#FFFFFF',
@@ -1832,14 +1775,13 @@ const styles = StyleSheet.create({
   },
   sharedBalanceCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 16,
     padding: 14,
     marginBottom: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   sharedLeft: {
     flexDirection: 'row',
@@ -1850,7 +1792,7 @@ const styles = StyleSheet.create({
   sharedIconBox: {
     width: 36,
     height: 36,
-    borderRadius: 18,
+    borderRadius: 10,
     backgroundColor: '#F4EDFF',
     justifyContent: 'center',
     alignItems: 'center',
@@ -1870,30 +1812,40 @@ const styles = StyleSheet.create({
     backgroundColor: '#F4EDFF',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 27,
+    borderRadius: 12,
   },
   sharedActionText: {
     fontSize: 12,
     fontWeight: '700',
     color: '#9264ff',
   },
+  dateGroupWrap: {
+    marginBottom: 4,
+  },
   sectionTitle: {
-    fontSize: 24,
-    fontWeight: '600',
+    fontSize: 16,
+    fontWeight: '700',
     color: '#0D0E15',
-    marginBottom: 16,
+    marginBottom: 10,
     marginTop: 6,
   },
-  card: {
+  groupCard: {
     backgroundColor: '#FFFFFF',
     borderRadius: 18,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
-    padding: 16,
-    marginBottom: 12,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    marginBottom: 14,
+  },
+  txRow: {
+    paddingVertical: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+  },
+  rowDivider: {
+    height: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.05)',
   },
   itemLeft: {
     flexDirection: 'row',
@@ -1911,16 +1863,24 @@ const styles = StyleSheet.create({
   },
   txTagBadge: {
     backgroundColor: '#F4EDFF',
-    borderRadius: 8,
+    borderRadius: 6,
     paddingHorizontal: 5,
     paddingVertical: 1,
   },
   txTagBadgeText: {
     fontSize: 10,
   },
-  emojiIcon: {
-    fontSize: 22,
+  emojiBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#F8FAFC',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 12,
+  },
+  emojiIcon: {
+    fontSize: 19,
   },
   itemTitle: {
     fontSize: 15,
@@ -1929,14 +1889,14 @@ const styles = StyleSheet.create({
     flexShrink: 1,
   },
   itemSubtitle: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '400',
     color: '#666666',
     marginTop: 2,
   },
   txNoteText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#666666',
     marginTop: 2,
   },
   txAmountCol: {
@@ -1946,11 +1906,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: '#10B981',
+    fontVariant: ['tabular-nums'],
   },
   negativeAmount: {
     fontSize: 15,
     fontWeight: '700',
     color: '#EF4444',
+    fontVariant: ['tabular-nums'],
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',
@@ -2261,20 +2223,15 @@ const styles = StyleSheet.create({
   // FAB button
   fab: {
     position: 'absolute',
-    bottom: 95,
+    bottom: Platform.OS === 'ios' ? 98 : 90,
     right: 20,
-    width: 58,
-    height: 58,
-    borderRadius: 29,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
     backgroundColor: '#9264ff',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 101,
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 0,
   },
   modalOverlay: {
     position: 'absolute',
@@ -2388,11 +2345,10 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 0.5,
-    borderColor: '#F1F5F9',
+    borderWidth: 0,
   },
   txDetailHeader: {
     flexDirection: 'row',
@@ -2465,8 +2421,7 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#F8FAFC',
     borderRadius: 22,
-    borderWidth: 0.5,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
+    borderWidth: 0,
     paddingHorizontal: 16,
     paddingVertical: 6,
     marginBottom: 16,
@@ -2550,8 +2505,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#F8FAFC',
-    borderWidth: 0.5,
-    borderColor: '#E2E8F0',
+    borderWidth: 0,
     borderRadius: 16,
     paddingHorizontal: 16,
     height: 50,
@@ -2602,12 +2556,11 @@ const styles = StyleSheet.create({
     paddingBottom: 10,
   },
   logCancelBtn: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FAFC',
     paddingHorizontal: 16,
     paddingVertical: 8,
     borderRadius: 20,
-    borderWidth: 0.5,
-    borderColor: '#E2E8F0',
+    borderWidth: 0,
   },
   logCancelText: {
     color: '#9264ff',
@@ -2646,8 +2599,7 @@ const styles = StyleSheet.create({
   },
   logSegmentTabActive: {
     backgroundColor: '#FFFFFF',
-    borderWidth: 0.5,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
+    borderWidth: 0,
   },
   logSegmentText: {
     fontSize: 14,

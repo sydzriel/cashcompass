@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
@@ -26,6 +25,7 @@ import {
   useApp,
 } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { formatRM } from '../../utils/formatCurrency';
 
 function startOfDay(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -317,8 +317,8 @@ export default function InsightsScreen() {
     if (topExpenseCategory) {
       notes.push(
         isBM
-          ? `${topExpenseCategory.emoji} ${topExpenseCategory.name} ialah kategori belanja terbesar anda (${topExpenseCategory.percentage}%, RM${topExpenseCategory.amount.toFixed(0)}).`
-          : `${topExpenseCategory.emoji} ${topExpenseCategory.name} is your largest spending driver at ${topExpenseCategory.percentage}% (RM${topExpenseCategory.amount.toFixed(0)}).`
+          ? `${topExpenseCategory.emoji} ${topExpenseCategory.name} ialah kategori belanja terbesar anda (${topExpenseCategory.percentage}%, ${formatRM(topExpenseCategory.amount)}).`
+          : `${topExpenseCategory.emoji} ${topExpenseCategory.name} is your largest spending driver at ${topExpenseCategory.percentage}% (${formatRM(topExpenseCategory.amount)}).`
       );
     }
 
@@ -326,14 +326,14 @@ export default function InsightsScreen() {
       if (isWithinDailyLimit) {
         notes.push(
           isBM
-            ? `✅ Purata belanja harian anda (RM${variableAvgDaily.toFixed(2)}/hari) berada dalam had harian RM${dailyBudgetLimit.toFixed(0)}.`
-            : `✅ Your daily discretionary pace (RM${variableAvgDaily.toFixed(2)}/day) is safely within your RM${dailyBudgetLimit.toFixed(0)} daily limit.`
+            ? `Purata belanja harian anda (${formatRM(variableAvgDaily)}/hari) berada dalam had harian ${formatRM(dailyBudgetLimit)}.`
+            : `Daily discretionary pace (${formatRM(variableAvgDaily)}/day) is within your ${formatRM(dailyBudgetLimit)} daily limit.`
         );
       } else {
         notes.push(
           isBM
-            ? `⚠️ Purata belanja harian (RM${variableAvgDaily.toFixed(2)}/hari) melebihi had harian RM${dailyBudgetLimit.toFixed(0)}. Cuba tangguh pembelian kehendak.`
-            : `⚠️ Daily discretionary pace (RM${variableAvgDaily.toFixed(2)}/day) exceeds your RM${dailyBudgetLimit.toFixed(0)} limit. Consider using 48h Chill Lock.`
+            ? `Purata belanja harian (${formatRM(variableAvgDaily)}/hari) melebihi had harian ${formatRM(dailyBudgetLimit)}. Pertimbang kunci Chill 48j.`
+            : `Daily discretionary pace (${formatRM(variableAvgDaily)}/day) exceeds your ${formatRM(dailyBudgetLimit)} limit. Consider 48h Chill Lock.`
         );
       }
     }
@@ -341,14 +341,14 @@ export default function InsightsScreen() {
     if (periodIncomeTotal > 0 && fixedPercent > 50) {
       notes.push(
         isBM
-          ? `📌 Komitmen tetap merangkumi ${fixedPercent}% daripada perbelanjaan — semak langganan atau bil untuk lebih ruang tunai.`
-          : `📌 Fixed commitments account for ${fixedPercent}% of spending — reviewing subscriptions could free up extra monthly room.`
+          ? `Komitmen tetap merangkumi ${fixedPercent}% daripada perbelanjaan — semak langganan untuk ruang tunai tambahan.`
+          : `Fixed commitments account for ${fixedPercent}% of spending — reviewing subscriptions could free up extra monthly room.`
       );
     } else if (resistedCount > 0) {
       notes.push(
         isBM
-          ? `🛡️ Anda telah berjaya menahan ${resistedCount} pembelian impuls dan menjimatkan RM${totalResistedSavings.toFixed(0)}!`
-          : `🛡️ You resisted ${resistedCount} impulse urge${resistedCount > 1 ? 's' : ''}, saving RM${totalResistedSavings.toFixed(0)} with Chill Lock!`
+          ? `Anda berjaya menahan ${resistedCount} pembelian impuls dan menjimatkan ${formatRM(totalResistedSavings)}.`
+          : `You resisted ${resistedCount} impulse urge${resistedCount > 1 ? 's' : ''}, saving ${formatRM(totalResistedSavings)} with Chill Lock.`
       );
     }
 
@@ -451,7 +451,7 @@ export default function InsightsScreen() {
   };
 
   return (
-    <AppBackground opacity={1.0} style={styles.gradientContainer}>
+    <AppBackground style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
         {!isHydrated ? (
           <View style={styles.loadingState}>
@@ -475,12 +475,7 @@ export default function InsightsScreen() {
                 activeOpacity={0.8}
                 onPress={() => setIsCoachModalOpen(true)}
               >
-                <LinearGradient
-                  colors={['#F4EDFF', '#FFFFFF']}
-                  style={styles.coachGradient}
-                >
-                  <Text style={styles.coachButtonText}>{t('talk_to_coach')}</Text>
-                </LinearGradient>
+                <Text style={styles.coachButtonText}>{t('talk_to_coach')}</Text>
               </TouchableOpacity>
             </View>
 
@@ -581,9 +576,7 @@ export default function InsightsScreen() {
                   periodNetBalance < 0 && { color: '#EF4444' },
                 ]}
               >
-                {periodNetBalance < 0
-                  ? `-RM${Math.abs(periodNetBalance).toFixed(2)}`
-                  : `RM${periodNetBalance.toFixed(2)}`}
+                {formatRM(periodNetBalance, { sign: 'auto' })}
               </Text>
               <View style={styles.savingsRateRow}>
                 <Text style={styles.savingsRateLabel}>{t('savings_rate')}</Text>
@@ -706,7 +699,7 @@ export default function InsightsScreen() {
                               {cat.percentage}% ({cat.count})
                             </Text>
                             <Text style={styles.catAmount}>
-                              RM{cat.amount.toFixed(cat.amount % 1 === 0 ? 0 : 2)}
+                              {formatRM(cat.amount)}
                             </Text>
                           </View>
                         </View>
@@ -728,87 +721,103 @@ export default function InsightsScreen() {
               )}
             </View>
 
-            {/* Spending Summary Metrics Grid */}
-            <Text style={styles.sectionHeaderTitle}>{t('highlights_title')}</Text>
+            {/* Spending Summary Metrics (Unified Card) */}
+            <View style={styles.card}>
+              <Text style={[styles.cardTitle, { marginBottom: 14 }]}>
+                {t('highlights_title')}
+              </Text>
 
-            <View style={styles.highlightsGrid}>
-              <View style={styles.highlightBox}>
-                <Text style={styles.hlBoxLabel}>{t('spent_per_day')}</Text>
-                <Text style={styles.hlBoxValue}>RM{avgDailySpend.toFixed(2)}</Text>
-                <Text style={styles.hlBoxSub}>
-                  {t('daily_limit_label')}: RM{dailyBudgetLimit.toFixed(0)}
-                </Text>
+              <View style={styles.highlightsRow}>
+                <View style={styles.highlightCell}>
+                  <Text style={styles.hlBoxLabel}>{t('spent_per_day')}</Text>
+                  <Text style={styles.hlBoxValue}>{formatRM(avgDailySpend)}</Text>
+                  <Text style={styles.hlBoxSub}>
+                    {t('daily_limit_label')}: {formatRM(dailyBudgetLimit)}
+                  </Text>
+                </View>
+
+                <View style={styles.hlVerticalDivider} />
+
+                <View style={styles.highlightCell}>
+                  <Text style={styles.hlBoxLabel}>{t('budget_status')}</Text>
+                  <Text
+                    style={[
+                      styles.hlBoxValue,
+                      {
+                        fontSize: 15,
+                        color:
+                          periodRegularTotal === 0 || isWithinDailyLimit
+                            ? '#10B981'
+                            : '#EF4444',
+                      },
+                    ]}
+                    numberOfLines={2}
+                  >
+                    {periodRegularTotal === 0 || isWithinDailyLimit
+                      ? t('within_limit')
+                      : t('over_limit')}
+                  </Text>
+                  <Text style={styles.hlBoxSub}>
+                    {formatRM(variableAvgDaily)} / day
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.highlightBox}>
-                <Text style={styles.hlBoxLabel}>{t('budget_status')}</Text>
-                <Text
-                  style={[
-                    styles.hlBoxValue,
-                    {
-                      fontSize: 15,
-                      color:
-                        periodRegularTotal === 0 || isWithinDailyLimit
-                          ? '#10B981'
-                          : '#EF4444',
-                    },
-                  ]}
-                  numberOfLines={2}
-                >
-                  {periodRegularTotal === 0 || isWithinDailyLimit
-                    ? t('within_limit')
-                    : t('over_limit')}
-                </Text>
-                <Text style={styles.hlBoxSub}>
-                  RM{variableAvgDaily.toFixed(2)} / day
-                </Text>
+              <View style={styles.hlHorizontalDivider} />
+
+              <View style={styles.highlightsRow}>
+                <View style={styles.highlightCell}>
+                  <Text style={styles.hlBoxLabel}>{t('top_category')}</Text>
+                  <Text style={styles.hlBoxTitle} numberOfLines={1}>
+                    {topExpenseCategory
+                      ? `${topExpenseCategory.emoji} ${topExpenseCategory.name}`
+                      : '—'}
+                  </Text>
+                  <Text style={styles.hlBoxSub}>
+                    {topExpenseCategory
+                      ? `${topExpenseCategory.percentage}% (${formatRM(topExpenseCategory.amount)})`
+                      : t('no_daily_expenses')}
+                  </Text>
+                </View>
+
+                <View style={styles.hlVerticalDivider} />
+
+                <View style={styles.highlightCell}>
+                  <Text style={styles.hlBoxLabel}>{t('biggest_expense')}</Text>
+                  <Text style={styles.hlBoxValue}>
+                    {biggestExpenseItem ? formatRM(biggestExpenseItem.amount) : formatRM(0)}
+                  </Text>
+                  <Text style={styles.hlBoxSub} numberOfLines={1}>
+                    {biggestExpenseItem ? biggestExpenseItem.title : '—'}
+                  </Text>
+                </View>
               </View>
 
-              <View style={styles.highlightBox}>
-                <Text style={styles.hlBoxLabel}>{t('top_category')}</Text>
-                <Text style={styles.hlBoxTitle} numberOfLines={1}>
-                  {topExpenseCategory
-                    ? `${topExpenseCategory.emoji} ${topExpenseCategory.name}`
-                    : '—'}
-                </Text>
-                <Text style={styles.hlBoxSub}>
-                  {topExpenseCategory
-                    ? `${topExpenseCategory.percentage}% (RM${topExpenseCategory.amount.toFixed(0)})`
-                    : t('no_daily_expenses')}
-                </Text>
-              </View>
+              <View style={styles.hlHorizontalDivider} />
 
-              <View style={styles.highlightBox}>
-                <Text style={styles.hlBoxLabel}>{t('biggest_expense')}</Text>
-                <Text style={styles.hlBoxValue}>
-                  {biggestExpenseItem
-                    ? `RM${biggestExpenseItem.amount.toFixed(0)}`
-                    : 'RM0'}
-                </Text>
-                <Text style={styles.hlBoxSub} numberOfLines={1}>
-                  {biggestExpenseItem ? biggestExpenseItem.title : '—'}
-                </Text>
-              </View>
+              <View style={styles.highlightsRow}>
+                <View style={styles.highlightCell}>
+                  <Text style={styles.hlBoxLabel}>{t('chill_resisted_title')}</Text>
+                  <Text style={[styles.hlBoxValue, { color: '#9264ff' }]}>
+                    {resistedCount} {t('items_saved')}
+                  </Text>
+                  <Text style={styles.hlBoxSub}>
+                    +{formatRM(totalResistedSavings)}
+                  </Text>
+                </View>
 
-              <View style={styles.highlightBox}>
-                <Text style={styles.hlBoxLabel}>{t('chill_resisted_title')}</Text>
-                <Text style={[styles.hlBoxValue, { color: '#9264ff' }]}>
-                  {resistedCount} {t('items_saved')}
-                </Text>
-                <Text style={styles.hlBoxSub}>
-                  +RM{totalResistedSavings.toFixed(0)}
-                </Text>
-              </View>
+                <View style={styles.hlVerticalDivider} />
 
-              <View style={styles.highlightBox}>
-                <Text style={styles.hlBoxLabel}>{t('total_spent_label')}</Text>
-                <Text style={[styles.hlBoxValue, { color: '#EF4444' }]}>
-                  RM{periodExpenseTotal.toFixed(0)}
-                </Text>
-                <Text style={styles.hlBoxSub}>
-                  {periodRegularExpenses.length + periodRecurringExpenses.length}{' '}
-                  {t('transactions_count_suffix')}
-                </Text>
+                <View style={styles.highlightCell}>
+                  <Text style={styles.hlBoxLabel}>{t('total_spent_label')}</Text>
+                  <Text style={[styles.hlBoxValue, { color: '#EF4444' }]}>
+                    {formatRM(periodExpenseTotal)}
+                  </Text>
+                  <Text style={styles.hlBoxSub}>
+                    {periodRegularExpenses.length + periodRecurringExpenses.length}{' '}
+                    {t('transactions_count_suffix')}
+                  </Text>
+                </View>
               </View>
             </View>
 
@@ -819,8 +828,12 @@ export default function InsightsScreen() {
                 <Ionicons name="sparkles" size={18} color="#9264ff" />
               </View>
               {smartObservations.map((obs, idx) => (
-                <View key={idx} style={styles.observationRow}>
-                  <Text style={styles.observationText}>{obs}</Text>
+                <View key={idx}>
+                  {idx > 0 && <View style={styles.obsDivider} />}
+                  <View style={styles.observationRow}>
+                    <View style={styles.obsDot} />
+                    <Text style={styles.observationText}>{obs}</Text>
+                  </View>
                 </View>
               ))}
             </View>
@@ -856,7 +869,7 @@ export default function InsightsScreen() {
                       {t('fixed_commitments')} {fixedPercent}%
                     </Text>
                   </View>
-                  <Text style={styles.fvAmount}>RM{periodRecurringTotal.toFixed(2)}</Text>
+                  <Text style={styles.fvAmount}>{formatRM(periodRecurringTotal)}</Text>
                 </View>
                 <View style={styles.fvLegendItem}>
                   <View style={styles.legendRow}>
@@ -865,7 +878,7 @@ export default function InsightsScreen() {
                       {t('variable_spending')} {variablePercent}%
                     </Text>
                   </View>
-                  <Text style={styles.fvAmount}>RM{periodRegularTotal.toFixed(2)}</Text>
+                  <Text style={styles.fvAmount}>{formatRM(periodRegularTotal)}</Text>
                 </View>
               </View>
             </View>
@@ -884,7 +897,7 @@ export default function InsightsScreen() {
                     <Text style={styles.legendLabel}>{t('filter_income')}</Text>
                   </View>
                   <Text style={[styles.summaryValue, { color: '#10B981' }]}>
-                    RM{periodIncomeTotal.toFixed(0)}
+                    {formatRM(periodIncomeTotal)}
                   </Text>
                 </View>
                 <View>
@@ -893,7 +906,7 @@ export default function InsightsScreen() {
                     <Text style={styles.legendLabel}>{t('filter_expense')}</Text>
                   </View>
                   <Text style={[styles.summaryValue, { color: '#EF4444' }]}>
-                    RM{periodExpenseTotal.toFixed(0)}
+                    {formatRM(periodExpenseTotal)}
                   </Text>
                 </View>
               </View>
@@ -983,8 +996,8 @@ export default function InsightsScreen() {
                               {goal.title}
                             </Text>
                             <Text style={styles.itemSubtitle}>
-                              RM{goal.savedAmount.toFixed(0)} {t('of_target')} RM
-                              {goal.targetAmount.toFixed(0)} ({pct}%)
+                              {formatRM(goal.savedAmount)} {t('of_target')}{' '}
+                              {formatRM(goal.targetAmount)} ({pct}%)
                             </Text>
                           </View>
                         </View>
@@ -1107,8 +1120,8 @@ export default function InsightsScreen() {
                     <View style={styles.goalProgressTextRow}>
                       <Text style={styles.goalProgressLabel}>{t('current_saved')}</Text>
                       <Text style={styles.goalProgressValue}>
-                        RM{selectedGoal.savedAmount.toFixed(2)} {t('of_target')} RM
-                        {selectedGoal.targetAmount.toFixed(2)}
+                        {formatRM(selectedGoal.savedAmount)} {t('of_target')}{' '}
+                        {formatRM(selectedGoal.targetAmount)}
                       </Text>
                     </View>
                     <View style={styles.catBarBg}>
@@ -1187,7 +1200,8 @@ export default function InsightsScreen() {
                         activeOpacity={0.75}
                       >
                         <Text style={styles.quickAmountPillText}>
-                          {goalDeltaMode === 'withdraw' ? '-' : '+'}RM{preset}
+                          {goalDeltaMode === 'withdraw' ? '-' : '+'}
+                          {formatRM(preset)}
                         </Text>
                       </TouchableOpacity>
                     ))}
@@ -1250,8 +1264,8 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 110,
+    paddingTop: 16,
+    paddingBottom: 120,
   },
   topHeader: {
     flexDirection: 'row',
@@ -1266,22 +1280,14 @@ const styles = StyleSheet.create({
   },
   coachButton: {
     borderRadius: 27,
-    overflow: 'hidden',
+    backgroundColor: '#F4EDFF',
     borderWidth: 0,
-    borderColor: 'rgba(146, 100, 255, 0.25)',
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 0,
-  },
-  coachGradient: {
-    paddingVertical: 9,
-    paddingHorizontal: 16,
+    paddingVertical: 8,
+    paddingHorizontal: 14,
   },
   coachButtonText: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: '#9264ff',
   },
   timeSegmentContainer: {
@@ -1337,7 +1343,6 @@ const styles = StyleSheet.create({
     padding: 18,
     marginBottom: 16,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
   },
   cardSubLabel: {
     fontSize: 13,
@@ -1349,6 +1354,7 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: '#0D0E15',
     marginBottom: 12,
+    fontVariant: ['tabular-nums'],
   },
   savingsRateRow: {
     flexDirection: 'row',
@@ -1459,7 +1465,7 @@ const styles = StyleSheet.create({
   },
   chartSubText: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#666666',
   },
   incomeExpenseSummary: {
     flexDirection: 'row',
@@ -1482,9 +1488,10 @@ const styles = StyleSheet.create({
     color: '#666666',
   },
   summaryValue: {
-    fontSize: 20,
+    fontSize: 19,
     fontWeight: '800',
     color: '#0D0E15',
+    fontVariant: ['tabular-nums'],
   },
   barChartContainer: {
     height: 126,
@@ -1521,7 +1528,7 @@ const styles = StyleSheet.create({
   },
   barMonth: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#666666',
     textAlign: 'center',
   },
   greenBar: {
@@ -1564,8 +1571,8 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   chartHintText: {
-    fontSize: 11,
-    color: '#94A3B8',
+    fontSize: 12,
+    color: '#666666',
     marginTop: 8,
     fontWeight: '500',
   },
@@ -1617,13 +1624,14 @@ const styles = StyleSheet.create({
   },
   catPercent: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#666666',
     marginRight: 8,
   },
   catAmount: {
     fontSize: 14,
     fontWeight: '700',
     color: '#0D0E15',
+    fontVariant: ['tabular-nums'],
   },
   catBarBg: {
     height: 6,
@@ -1635,37 +1643,35 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: 3,
   },
-  sectionHeaderTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#0D0E15',
-    marginBottom: 12,
-    marginTop: 4,
-  },
-  highlightsGrid: {
+  highlightsRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    marginBottom: 4,
+    alignItems: 'stretch',
   },
-  highlightBox: {
-    width: '48.5%',
-    backgroundColor: '#FFFFFF',
-    borderRadius: 18,
-    padding: 16,
-    marginBottom: 12,
-    borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
+  highlightCell: {
+    flex: 1,
+    paddingVertical: 10,
+    paddingHorizontal: 6,
+  },
+  hlVerticalDivider: {
+    width: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.05)',
+    marginVertical: 6,
+  },
+  hlHorizontalDivider: {
+    height: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.05)',
+    marginVertical: 4,
   },
   hlBoxLabel: {
     fontSize: 12,
     color: '#666666',
-    marginBottom: 6,
+    marginBottom: 4,
   },
   hlBoxValue: {
-    fontSize: 19,
+    fontSize: 18,
     fontWeight: '800',
     color: '#0D0E15',
+    fontVariant: ['tabular-nums'],
   },
   hlBoxTitle: {
     fontSize: 14,
@@ -1675,16 +1681,28 @@ const styles = StyleSheet.create({
   },
   hlBoxSub: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: '#666666',
     marginTop: 3,
   },
   observationRow: {
-    backgroundColor: '#F8FAFC',
-    borderRadius: 14,
-    padding: 12,
-    marginBottom: 8,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    paddingVertical: 10,
+  },
+  obsDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#9264ff',
+    marginTop: 6,
+    marginRight: 10,
+  },
+  obsDivider: {
+    height: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.05)',
   },
   observationText: {
+    flex: 1,
     fontSize: 13,
     color: '#0D0E15',
     lineHeight: 19,

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Animated,
@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { formatRM } from '../utils/formatCurrency';
 
 const sampleReceipts = [
   {
@@ -84,6 +85,15 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
 
   // Laser scanning animation
   const [laserAnim] = useState(() => new Animated.Value(0));
+  const scanTimeoutRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (scanTimeoutRef.current) {
+        clearTimeout(scanTimeoutRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (visible && scanState === 'viewfinder') {
@@ -107,15 +117,33 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
   }, [visible, scanState, laserAnim]);
 
   const handleCapture = (receipt = selectedReceipt) => {
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+    }
     setSelectedReceipt(receipt);
     setScanState('scanning');
 
-    setTimeout(() => {
+    scanTimeoutRef.current = setTimeout(() => {
+      scanTimeoutRef.current = null;
       setScanState('result');
     }, 1400);
   };
 
+  const handleClose = () => {
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+      scanTimeoutRef.current = null;
+    }
+    setScanState('viewfinder');
+    onClose();
+  };
+
   const handleConfirmAdd = () => {
+    if (scanTimeoutRef.current) {
+      clearTimeout(scanTimeoutRef.current);
+      scanTimeoutRef.current = null;
+    }
+    setScanState('viewfinder');
     onSaveReceipt({
       title: selectedReceipt.merchant,
       amount: selectedReceipt.total,
@@ -124,8 +152,6 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
       time: selectedReceipt.time,
       isReceiptScanned: true,
     });
-    setScanState('viewfinder');
-    onClose();
   };
 
   const handleRetake = () => {
@@ -137,7 +163,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
       visible={visible}
       animationType="slide"
       presentationStyle="fullScreen"
-      onRequestClose={onClose}
+      onRequestClose={handleClose}
     >
       <LinearGradient
         colors={['#FFFFFF', '#FFF0F5', '#FCE7F3']}
@@ -149,7 +175,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
           <View style={styles.header}>
             <TouchableOpacity
               style={styles.circleButton}
-              onPress={onClose}
+              onPress={handleClose}
               activeOpacity={0.8}
             >
               <Ionicons name="close" size={22} color="#0D0E15" />
@@ -216,7 +242,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                   {/* Simulated receipt paper silhouette */}
                   <View style={styles.receiptSilhouette}>
                     <Text style={styles.silhouetteText}>{selectedReceipt.merchant}</Text>
-                    <Text style={styles.silhouetteSub}>Total: RM{selectedReceipt.total.toFixed(2)}</Text>
+                    <Text style={styles.silhouetteSub}>Total: {formatRM(selectedReceipt.total)}</Text>
                     <View style={styles.barcodeLines}>
                       <View style={styles.barcodeLine} />
                       <View style={[styles.barcodeLine, { width: 40 }]} />
@@ -263,7 +289,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                         >
                           {rc.merchant}
                         </Text>
-                        <Text style={styles.sampleChipPrice}>RM{rc.total.toFixed(2)}</Text>
+                        <Text style={styles.sampleChipPrice}>{formatRM(rc.total)}</Text>
                       </View>
                     </TouchableOpacity>
                   );
@@ -343,7 +369,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                   {selectedReceipt.items.map((item, idx) => (
                     <View key={idx} style={styles.itemRow}>
                       <Text style={styles.itemName}>{item.name}</Text>
-                      <Text style={styles.itemPrice}>RM{item.price.toFixed(2)}</Text>
+                      <Text style={styles.itemPrice}>{formatRM(item.price)}</Text>
                     </View>
                   ))}
                 </View>
@@ -353,7 +379,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                 {/* Total Row */}
                 <View style={styles.totalRow}>
                   <Text style={styles.totalLabel}>TOTAL AMOUNT</Text>
-                  <Text style={styles.totalAmount}>RM{selectedReceipt.total.toFixed(2)}</Text>
+                  <Text style={styles.totalAmount}>{formatRM(selectedReceipt.total)}</Text>
                 </View>
 
                 {/* AI Auto-Categorized Badge */}
@@ -622,8 +648,7 @@ const styles = StyleSheet.create({
   },
   sampleChipActive: {
     backgroundColor: '#F4EDFF',
-    borderColor: '#9264ff',
-    borderWidth: 1.5,
+    borderWidth: 0,
   },
   sampleChipEmoji: {
     fontSize: 20,
@@ -650,11 +675,10 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    borderWidth: 4,
-    borderColor: '#9264ff',
+    borderWidth: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4EDFF',
     marginBottom: 6,
     shadowColor: 'transparent',
     shadowOffset: { width: 0, height: 0 },
@@ -886,11 +910,10 @@ const styles = StyleSheet.create({
   retakeBtn: {
     height: 48,
     borderRadius: 27,
-    borderWidth: 1.5,
-    borderColor: '#9264ff',
+    borderWidth: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4EDFF',
   },
   retakeBtnText: {
     fontSize: 14,

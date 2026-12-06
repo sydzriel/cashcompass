@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useState } from 'react';
 import { Animated, Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { formatRM } from '../utils/formatCurrency';
 
 export default function AutoSpendingBanner({ banner, onDismiss }) {
   const [slideAnim] = useState(() => new Animated.Value(-120));
@@ -56,7 +57,7 @@ export default function AutoSpendingBanner({ banner, onDismiss }) {
           </View>
 
           <Text style={styles.titleText} numberOfLines={1}>
-            RM{parseFloat(banner.amount).toFixed(2)} ({banner.title})
+            {formatRM(parseFloat(banner.amount))} ({banner.title})
           </Text>
           <Text style={styles.descText}>
             Automatically added to your expenses.
@@ -85,18 +86,12 @@ const styles = StyleSheet.create({
   },
   bannerCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 18,
+    borderRadius: 16,
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
     paddingVertical: 12,
     paddingHorizontal: 14,
     flexDirection: 'row',
     alignItems: 'center',
-    shadowColor: 'transparent',
-    shadowOffset: { width: 0, height: 0 },
-    shadowOpacity: 0,
-    shadowRadius: 0,
-    elevation: 2,
   },
   iconContainer: {
     width: 40,
