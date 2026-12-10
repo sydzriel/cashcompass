@@ -123,12 +123,12 @@ const styles = StyleSheet.create({
   bankBadgeText: {
     fontSize: 10,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
     textTransform: 'uppercase',
   },
   timeText: {
     fontSize: 11,
-    color: '#64748B',
+    color: '#666666',
   },
   titleText: {
     fontSize: 14,

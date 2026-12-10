@@ -225,6 +225,7 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
     marginTop: 1,
     textAlign: 'center',
+    fontVariant: ['tabular-nums'],
   },
   centerAmountCompact: {
     fontSize: 15,

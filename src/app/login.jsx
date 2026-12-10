@@ -3,11 +3,16 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import AppBackground from '../components/AppBackground';
@@ -26,7 +31,18 @@ export default function LoginScreen() {
   return (
     <AppBackground opacity={1} style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
-        <View style={styles.content}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          style={{ flex: 1 }}
+        >
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            contentContainerStyle={styles.content}
+          >
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+              <View>
           {/* Header Logo & Title */}
           <View style={styles.headerContainer}>
             <View style={styles.logoBadge}>
@@ -61,6 +77,7 @@ export default function LoginScreen() {
                 placeholderTextColor="#94A3B8"
                 value={name}
                 onChangeText={setName}
+                returnKeyType="done"
               />
             </View>
 
@@ -80,6 +97,7 @@ export default function LoginScreen() {
                 onChangeText={setEmail}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                returnKeyType="done"
               />
             </View>
 
@@ -98,6 +116,8 @@ export default function LoginScreen() {
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
+                returnKeyType="done"
+                onSubmitEditing={handleNavigateHome}
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
                 <Ionicons
@@ -162,7 +182,10 @@ export default function LoginScreen() {
               <Text style={styles.socialButtonText}>Sign In with Apple</Text>
             </TouchableOpacity>
           </View>
-        </View>
+              </View>
+            </TouchableWithoutFeedback>
+          </ScrollView>
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </AppBackground>
   );
@@ -176,8 +199,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    flex: 1,
+    flexGrow: 1,
     paddingHorizontal: 24,
+    paddingVertical: 24,
     justifyContent: 'center',
   },
   headerContainer: {

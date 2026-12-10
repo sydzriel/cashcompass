@@ -2,9 +2,11 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -18,6 +20,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import AICoachChatModal from '../../components/AICoachChatModal';
 import AppBackground from '../../components/AppBackground';
 import EditProfileModal from '../../components/EditProfileModal';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../../components/NumericKeyboardAccessory';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { formatRM } from '../../utils/formatCurrency';
@@ -295,7 +300,12 @@ export default function ProfileScreen() {
                   ]}
                 >
                   <Text style={styles.gridEmoji}>{item.emoji}</Text>
-                  <Text numberOfLines={2} style={styles.gridLabel}>
+                  <Text
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                    style={styles.gridLabel}
+                  >
                     {item.label}
                   </Text>
                 </TouchableOpacity>
@@ -323,7 +333,12 @@ export default function ProfileScreen() {
                   ]}
                 >
                   <Text style={styles.gridEmoji}>{item.emoji}</Text>
-                  <Text numberOfLines={2} style={styles.gridLabel}>
+                  <Text
+                    numberOfLines={2}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.82}
+                    style={styles.gridLabel}
+                  >
                     {item.label}
                   </Text>
                 </TouchableOpacity>
@@ -434,6 +449,7 @@ export default function ProfileScreen() {
           keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
           style={styles.modalOverlay}
         >
+          <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderTitleRow}>
@@ -441,7 +457,10 @@ export default function ProfileScreen() {
                 <Text style={styles.modalHeaderTitle}>{t('menu_loan_calc')}</Text>
               </View>
               <TouchableOpacity
-                onPress={() => setIsLoanModalVisible(false)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setIsLoanModalVisible(false);
+                }}
                 style={styles.modalCloseButton}
               >
                 <Text style={styles.modalCloseText}>✕</Text>
@@ -449,8 +468,9 @@ export default function ProfileScreen() {
             </View>
 
             <ScrollView
-              contentContainerStyle={{ flexGrow: 1 }}
+              contentContainerStyle={{ flexGrow: 1, paddingBottom: 20 }}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.modalInputGroup}>
@@ -459,6 +479,7 @@ export default function ProfileScreen() {
                   value={loanAmount}
                   onChangeText={setLoanAmount}
                   keyboardType="numeric"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-profile-loan-num')}
                   placeholder="25000"
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
@@ -471,6 +492,7 @@ export default function ProfileScreen() {
                   value={loanInterest}
                   onChangeText={setLoanInterest}
                   keyboardType="numeric"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-profile-loan-num')}
                   placeholder="4.2"
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
@@ -483,6 +505,7 @@ export default function ProfileScreen() {
                   value={loanYears}
                   onChangeText={setLoanYears}
                   keyboardType="numeric"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-profile-loan-num')}
                   placeholder="5"
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
@@ -499,7 +522,10 @@ export default function ProfileScreen() {
               )}
 
               <TouchableOpacity
-                onPress={handleCalculateLoan}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  handleCalculateLoan();
+                }}
                 activeOpacity={0.8}
                 style={styles.modalCalculateButton}
               >
@@ -508,6 +534,7 @@ export default function ProfileScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <NumericKeyboardAccessory nativeID="cc-profile-loan-num" />
       </Modal>
     </AppBackground>
   );
@@ -559,7 +586,7 @@ const styles = StyleSheet.create({
   avatarInitial: {
     fontSize: 30,
     fontWeight: '800',
-    color: '#9264ff', // per design.md: accent #9264ff
+    color: '#6D28D9', // accessible violet on #F4EDFF
   },
   userName: {
     fontSize: 22,
@@ -673,7 +700,7 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   dangerText: {
-    color: '#EF4444',
+    color: '#DC2626',
   },
   divider: {
     height: 1,
@@ -726,7 +753,7 @@ const styles = StyleSheet.create({
   modalCloseText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#64748B',
+    color: '#475569',
   },
   modalInputGroup: {
     marginTop: 12,
@@ -760,7 +787,7 @@ const styles = StyleSheet.create({
   loanResultLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
     textTransform: 'uppercase',
   },
   loanResultValue: {

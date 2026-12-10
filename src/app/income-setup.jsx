@@ -7,6 +7,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -15,6 +16,9 @@ import {
   View,
 } from 'react-native';
 import AppBackground from '../components/AppBackground';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../components/NumericKeyboardAccessory';
 import { useApp } from '../context/AppContext';
 
 export default function IncomeSetupScreen() {
@@ -65,12 +69,17 @@ export default function IncomeSetupScreen() {
   return (
     <AppBackground opacity={1} style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.keyboardAvoid}
           >
-            <View style={styles.innerContent}>
+            <ScrollView
+              showsVerticalScrollIndicator={false}
+              keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
+              contentContainerStyle={[styles.innerContent, { flexGrow: 1 }]}
+            >
               {/* Top Navigation Bar: Back, Progress, Skip */}
               <View style={styles.navBar}>
                 <TouchableOpacity
@@ -120,6 +129,7 @@ export default function IncomeSetupScreen() {
                     placeholder="0"
                     placeholderTextColor="#CBD5E1"
                     keyboardType="numeric"
+                    inputAccessoryViewID={getNumericAccessoryId('cc-income-setup-num')}
                     value={rawAmount}
                     onChangeText={handleAmountChange}
                     maxLength={9}
@@ -183,9 +193,10 @@ export default function IncomeSetupScreen() {
                   </View>
                 )}
               </View>
-            </View>
+            </ScrollView>
           </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
+        <NumericKeyboardAccessory nativeID="cc-income-setup-num" />
       </SafeAreaView>
     </AppBackground>
   );

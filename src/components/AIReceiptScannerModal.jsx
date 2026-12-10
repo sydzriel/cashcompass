@@ -287,7 +287,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                             isSelected && styles.sampleChipTitleActive,
                           ]}
                         >
-                          {rc.merchant}
+                          {rc.merchant}{isSelected ? ' ✓' : ''}
                         </Text>
                         <Text style={styles.sampleChipPrice}>{formatRM(rc.total)}</Text>
                       </View>
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#9264ff',
+    color: '#6D28D9',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
   hudBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
     letterSpacing: 0.5,
   },
   receiptSilhouette: {
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   silhouetteSub: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
     marginBottom: 10,
   },
   barcodeLines: {
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
   selectorLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
     letterSpacing: 0.5,
     marginTop: 12,
     marginBottom: 8,
@@ -660,12 +660,12 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   sampleChipTitleActive: {
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   sampleChipPrice: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   bottomBar: {
     alignItems: 'center',
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
   successPillText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   receiptCard: {
     backgroundColor: '#FFFFFF',
@@ -808,13 +808,11 @@ const styles = StyleSheet.create({
   },
   receiptMeta: {
     fontSize: 12,
-    color: '#94A3B8',
+    color: '#666666',
   },
   dashedDivider: {
     height: 1,
-    borderWidth: 0,
-    borderColor: 'rgba(146, 100, 255, 0.2)',
-    borderStyle: 'dashed',
+    backgroundColor: 'rgba(0, 0, 0, 0.06)',
     marginVertical: 14,
   },
   itemsSection: {
@@ -823,7 +821,7 @@ const styles = StyleSheet.create({
   itemsHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
     letterSpacing: 0.5,
     marginBottom: 10,
   },
@@ -859,7 +857,8 @@ const styles = StyleSheet.create({
   totalAmount: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
+    fontVariant: ['tabular-nums'],
   },
   categoryBadgeRow: {
     flexDirection: 'row',
@@ -887,7 +886,7 @@ const styles = StyleSheet.create({
   categoryPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   resultActionsRow: {
     gap: 12,
@@ -918,6 +917,6 @@ const styles = StyleSheet.create({
   retakeBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
 });

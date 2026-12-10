@@ -3,9 +3,11 @@ import { useCallback, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -17,6 +19,9 @@ import {
 import AICoachChatModal from '../../components/AICoachChatModal';
 import AppBackground from '../../components/AppBackground';
 import InteractivePieChart from '../../components/InteractivePieChart';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../../components/NumericKeyboardAccessory';
 import {
   getCategoryColor,
   MONTH_NAMES_FULL,
@@ -43,6 +48,7 @@ export default function InsightsScreen() {
     leftThisMonth: allLeftThisMonth,
     totalResistedSavings,
     dailyBudgetLimit,
+    spentToday,
     goals,
     addGoal,
     addGoalContribution,
@@ -475,7 +481,14 @@ export default function InsightsScreen() {
                 activeOpacity={0.8}
                 onPress={() => setIsCoachModalOpen(true)}
               >
-                <Text style={styles.coachButtonText}>{t('talk_to_coach')}</Text>
+                <Text
+                  style={styles.coachButtonText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
+                >
+                  {t('talk_to_coach')}
+                </Text>
               </TouchableOpacity>
             </View>
 
@@ -573,7 +586,7 @@ export default function InsightsScreen() {
               <Text
                 style={[
                   styles.mainAmount,
-                  periodNetBalance < 0 && { color: '#EF4444' },
+                  periodNetBalance < 0 && { color: '#DC2626' },
                 ]}
               >
                 {formatRM(periodNetBalance, { sign: 'auto' })}
@@ -667,7 +680,7 @@ export default function InsightsScreen() {
                           ? t('income_sources')
                           : t('commitments_daily')
                       }
-                      accentColor={categoryTab === 'income' ? '#10B981' : '#EF4444'}
+                      accentColor={categoryTab === 'income' ? '#047857' : '#DC2626'}
                     />
                     <Text style={styles.chartHintText}>{t('tap_slice_hint')}</Text>
                   </View>
@@ -688,11 +701,26 @@ export default function InsightsScreen() {
                         ]}
                       >
                         <View style={styles.catInfoRow}>
-                          <View style={[styles.itemLeft, { flex: 1, marginRight: 8 }]}>
+                          <View style={[styles.itemLeft, { flex: 1, minWidth: 0, marginRight: 8 }]}>
                             <View style={[styles.dot, { backgroundColor: cat.color }]} />
-                            <Text style={styles.catTitle} numberOfLines={1}>
-                              {cat.emoji} {cat.name}
+                            <Text style={styles.catEmoji}>{cat.emoji}</Text>
+                            <Text
+                              style={[
+                                styles.catTitle,
+                                isSelected && { color: '#6D28D9', fontWeight: '700' },
+                              ]}
+                              numberOfLines={1}
+                            >
+                              {cat.name}
                             </Text>
+                            {isSelected && (
+                              <Ionicons
+                                name="checkmark-circle"
+                                size={15}
+                                color="#6D28D9"
+                                style={{ marginLeft: 5 }}
+                              />
+                            )}
                           </View>
                           <View style={styles.catRightRow}>
                             <Text style={styles.catPercent}>
@@ -739,7 +767,9 @@ export default function InsightsScreen() {
                 <View style={styles.hlVerticalDivider} />
 
                 <View style={styles.highlightCell}>
-                  <Text style={styles.hlBoxLabel}>{t('budget_status')}</Text>
+                  <Text style={styles.hlBoxLabel}>
+                    {isBM ? 'Purata had harian' : 'Period daily pace'}
+                  </Text>
                   <Text
                     style={[
                       styles.hlBoxValue,
@@ -747,19 +777,43 @@ export default function InsightsScreen() {
                         fontSize: 15,
                         color:
                           periodRegularTotal === 0 || isWithinDailyLimit
-                            ? '#10B981'
-                            : '#EF4444',
+                            ? '#047857'
+                            : '#DC2626',
                       },
                     ]}
                     numberOfLines={2}
                   >
                     {periodRegularTotal === 0 || isWithinDailyLimit
-                      ? t('within_limit')
-                      : t('over_limit')}
+                      ? isBM
+                        ? 'Purata dalam had'
+                        : 'Avg within limit'
+                      : isBM
+                        ? 'Purata melebihi had'
+                        : 'Avg over limit'}
                   </Text>
-                  <Text style={styles.hlBoxSub}>
-                    {formatRM(variableAvgDaily)} / day
+                  <Text style={styles.hlBoxSub} numberOfLines={1}>
+                    {formatRM(variableAvgDaily)} / {isBM ? 'hari' : 'day'}
                   </Text>
+                  {periodOffset === 0 && (
+                    <Text
+                      style={[
+                        styles.hlBoxSub,
+                        spentToday > dailyBudgetLimit && {
+                          color: '#DC2626',
+                          fontWeight: '700',
+                        },
+                      ]}
+                      numberOfLines={1}
+                    >
+                      {isBM ? 'Hari ini' : 'Today'}: {formatRM(spentToday)}/
+                      {formatRM(dailyBudgetLimit)}
+                      {spentToday > dailyBudgetLimit
+                        ? isBM
+                          ? ' (lebih)'
+                          : ' (over)'
+                        : ''}
+                    </Text>
+                  )}
                 </View>
               </View>
 
@@ -798,7 +852,7 @@ export default function InsightsScreen() {
               <View style={styles.highlightsRow}>
                 <View style={styles.highlightCell}>
                   <Text style={styles.hlBoxLabel}>{t('chill_resisted_title')}</Text>
-                  <Text style={[styles.hlBoxValue, { color: '#9264ff' }]}>
+                  <Text style={[styles.hlBoxValue, { color: '#6D28D9' }]}>
                     {resistedCount} {t('items_saved')}
                   </Text>
                   <Text style={styles.hlBoxSub}>
@@ -810,7 +864,7 @@ export default function InsightsScreen() {
 
                 <View style={styles.highlightCell}>
                   <Text style={styles.hlBoxLabel}>{t('total_spent_label')}</Text>
-                  <Text style={[styles.hlBoxValue, { color: '#EF4444' }]}>
+                  <Text style={[styles.hlBoxValue, { color: '#DC2626' }]}>
                     {formatRM(periodExpenseTotal)}
                   </Text>
                   <Text style={styles.hlBoxSub}>
@@ -896,7 +950,7 @@ export default function InsightsScreen() {
                     <View style={[styles.dot, { backgroundColor: '#10B981' }]} />
                     <Text style={styles.legendLabel}>{t('filter_income')}</Text>
                   </View>
-                  <Text style={[styles.summaryValue, { color: '#10B981' }]}>
+                  <Text style={[styles.summaryValue, { color: '#047857' }]}>
                     {formatRM(periodIncomeTotal)}
                   </Text>
                 </View>
@@ -905,7 +959,7 @@ export default function InsightsScreen() {
                     <View style={[styles.dot, { backgroundColor: '#EF4444' }]} />
                     <Text style={styles.legendLabel}>{t('filter_expense')}</Text>
                   </View>
-                  <Text style={[styles.summaryValue, { color: '#EF4444' }]}>
+                  <Text style={[styles.summaryValue, { color: '#DC2626' }]}>
                     {formatRM(periodExpenseTotal)}
                   </Text>
                 </View>
@@ -989,9 +1043,11 @@ export default function InsightsScreen() {
                       onPress={() => handleGoalPress(goal)}
                     >
                       <View style={styles.goalTopLine}>
-                        <View style={[styles.itemLeft, { flex: 1, marginRight: 8 }]}>
-                          <Text style={styles.emojiIcon}>{goal.emoji || '🎯'}</Text>
-                          <View style={{ flex: 1 }}>
+                        <View style={[styles.itemLeft, { flex: 1, minWidth: 0, marginRight: 8 }]}>
+                          <View style={styles.goalEmojiBadge}>
+                            <Text style={styles.goalEmojiIcon}>{goal.emoji || '🎯'}</Text>
+                          </View>
+                          <View style={{ flex: 1, minWidth: 0 }}>
                             <Text style={styles.itemTitle} numberOfLines={1}>
                               {goal.title}
                             </Text>
@@ -1012,7 +1068,7 @@ export default function InsightsScreen() {
                           <Ionicons
                             name="chevron-forward"
                             size={16}
-                            color="#94A3B8"
+                            color="#666666"
                             style={{ marginLeft: 8 }}
                           />
                         </View>
@@ -1042,52 +1098,71 @@ export default function InsightsScreen() {
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
             style={styles.modalOverlay}
           >
-            <View style={styles.modalSheet}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
+            <View style={[styles.modalSheet, { maxHeight: '88%' }]}>
               <View style={styles.modalHeader}>
                 <Text style={styles.modalHeaderTitle}>{t('add_goal_title')}</Text>
                 <TouchableOpacity
-                  onPress={() => setIsGoalModalOpen(false)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setIsGoalModalOpen(false);
+                  }}
                   style={styles.modalCloseBtn}
                 >
                   <Ionicons name="close" size={18} color="#64748B" />
                 </TouchableOpacity>
               </View>
 
-              <TextInput
-                style={styles.modalInput}
-                placeholder={t('goal_name_placeholder')}
-                placeholderTextColor="#94A3B8"
-                value={goalTitle}
-                onChangeText={setGoalTitle}
-              />
-              <TextInput
-                style={styles.modalInput}
-                placeholder={t('goal_target_placeholder')}
-                placeholderTextColor="#94A3B8"
-                keyboardType="decimal-pad"
-                value={goalTarget}
-                onChangeText={setGoalTarget}
-              />
-              <TextInput
-                style={styles.modalInput}
-                placeholder={t('goal_saved_placeholder')}
-                placeholderTextColor="#94A3B8"
-                keyboardType="decimal-pad"
-                value={goalSaved}
-                onChangeText={setGoalSaved}
-              />
-
-              <TouchableOpacity
-                style={styles.modalSaveBtn}
-                onPress={handleSaveGoal}
-                activeOpacity={0.85}
+              <ScrollView
+                keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
+                showsVerticalScrollIndicator={false}
+                contentContainerStyle={{ paddingBottom: 16 }}
               >
-                <Text style={styles.modalSaveBtnText}>{t('save_goal')}</Text>
-              </TouchableOpacity>
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder={t('goal_name_placeholder')}
+                  placeholderTextColor="#94A3B8"
+                  value={goalTitle}
+                  onChangeText={setGoalTitle}
+                  returnKeyType="done"
+                />
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder={t('goal_target_placeholder')}
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="decimal-pad"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-insights-add-goal-num')}
+                  value={goalTarget}
+                  onChangeText={setGoalTarget}
+                />
+                <TextInput
+                  style={styles.modalInput}
+                  placeholder={t('goal_saved_placeholder')}
+                  placeholderTextColor="#94A3B8"
+                  keyboardType="decimal-pad"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-insights-add-goal-num')}
+                  value={goalSaved}
+                  onChangeText={setGoalSaved}
+                />
+
+                <TouchableOpacity
+                  style={styles.modalSaveBtn}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    handleSaveGoal();
+                  }}
+                  activeOpacity={0.85}
+                >
+                  <Text style={styles.modalSaveBtnText}>{t('save_goal')}</Text>
+                </TouchableOpacity>
+              </ScrollView>
             </View>
           </KeyboardAvoidingView>
+          <NumericKeyboardAccessory nativeID="cc-insights-add-goal-num" />
         </Modal>
 
         {/* Manage / Manual Goal Savings Modal */}
@@ -1099,15 +1174,20 @@ export default function InsightsScreen() {
         >
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+            keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
             style={styles.modalOverlay}
           >
-            <View style={styles.modalSheet}>
+            <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
+            <View style={[styles.modalSheet, { maxHeight: '90%' }]}>
               <View style={styles.modalHeader}>
                 <Text style={styles.modalHeaderTitle} numberOfLines={1}>
                   {selectedGoal?.emoji || '🎯'} {selectedGoal?.title || t('update_goal_savings')}
                 </Text>
                 <TouchableOpacity
-                  onPress={() => setSelectedGoalId(null)}
+                  onPress={() => {
+                    Keyboard.dismiss();
+                    setSelectedGoalId(null);
+                  }}
                   style={styles.modalCloseBtn}
                 >
                   <Ionicons name="close" size={18} color="#64748B" />
@@ -1115,7 +1195,12 @@ export default function InsightsScreen() {
               </View>
 
               {selectedGoal && (
-                <>
+                <ScrollView
+                  keyboardShouldPersistTaps="handled"
+                  keyboardDismissMode="on-drag"
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={{ paddingBottom: 16 }}
+                >
                   <View style={styles.goalProgressSummaryBox}>
                     <View style={styles.goalProgressTextRow}>
                       <Text style={styles.goalProgressLabel}>{t('current_saved')}</Text>
@@ -1185,6 +1270,7 @@ export default function InsightsScreen() {
                       placeholder={t('enter_amount_rm')}
                       placeholderTextColor="#94A3B8"
                       keyboardType="decimal-pad"
+                      inputAccessoryViewID={getNumericAccessoryId('cc-insights-manage-goal-num')}
                       value={goalDeltaAmount}
                       onChangeText={setGoalDeltaAmount}
                       autoFocus={Platform.OS !== 'web'}
@@ -1209,7 +1295,10 @@ export default function InsightsScreen() {
 
                   <TouchableOpacity
                     style={styles.modalSaveBtn}
-                    onPress={handleApplyGoalSavings}
+                    onPress={() => {
+                      Keyboard.dismiss();
+                      handleApplyGoalSavings();
+                    }}
                     activeOpacity={0.85}
                   >
                     <Text style={styles.modalSaveBtnText}>{t('save_amount_btn')}</Text>
@@ -1222,10 +1311,11 @@ export default function InsightsScreen() {
                   >
                     <Text style={styles.deleteGoalBtnText}>{t('delete_goal_btn')}</Text>
                   </TouchableOpacity>
-                </>
+                </ScrollView>
               )}
             </View>
           </KeyboardAvoidingView>
+          <NumericKeyboardAccessory nativeID="cc-insights-manage-goal-num" />
         </Modal>
 
         {/* AI Financial Coach Live Chat Modal */}
@@ -1272,6 +1362,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 16,
+    gap: 10,
   },
   screenTitle: {
     fontSize: 24,
@@ -1284,11 +1375,12 @@ const styles = StyleSheet.create({
     borderWidth: 0,
     paddingVertical: 8,
     paddingHorizontal: 14,
+    flexShrink: 1,
   },
   coachButtonText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   timeSegmentContainer: {
     flexDirection: 'row',
@@ -1383,6 +1475,7 @@ const styles = StyleSheet.create({
   },
   goalsHeaderRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 14,
@@ -1403,7 +1496,7 @@ const styles = StyleSheet.create({
   addGoalPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   emptyGoalsText: {
     fontSize: 13,
@@ -1419,8 +1512,8 @@ const styles = StyleSheet.create({
   },
   onTrackText: {
     fontSize: 12,
-    fontWeight: '600',
-    color: '#16A34A',
+    fontWeight: '700',
+    color: '#15803D',
   },
   goalItemRow: {
     backgroundColor: '#F8FAFC',
@@ -1439,9 +1532,17 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
   },
-  emojiIcon: {
-    fontSize: 24,
+  goalEmojiBadge: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    alignItems: 'center',
+    justifyContent: 'center',
     marginRight: 12,
+  },
+  goalEmojiIcon: {
+    fontSize: 19,
   },
   itemTitle: {
     fontSize: 15,
@@ -1604,13 +1705,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   catItemSelected: {
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#F4EDFF',
   },
   catInfoRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: 6,
+  },
+  catEmoji: {
+    width: 24,
+    fontSize: 15,
+    textAlign: 'center',
+    marginRight: 6,
   },
   catTitle: {
     fontSize: 14,
@@ -1827,7 +1934,7 @@ const styles = StyleSheet.create({
   goalCurrencyPrefix: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
     marginRight: 8,
   },
   goalAmountInput: {
@@ -1852,7 +1959,7 @@ const styles = StyleSheet.create({
   quickAmountPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   deleteGoalBtn: {
     backgroundColor: '#FEE2E2',
@@ -1863,7 +1970,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   deleteGoalBtnText: {
-    color: '#EF4444',
+    color: '#DC2626',
     fontSize: 14,
     fontWeight: '700',
   },

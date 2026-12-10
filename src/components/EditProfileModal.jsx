@@ -1,17 +1,23 @@
 import { useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { useLanguage } from '../context/LanguageContext';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from './NumericKeyboardAccessory';
 
 const PRESET_AVATARS = ['SZ', '🧑‍💻', '🚀', '🦊', '💼', '🎓', '💎', '⚡'];
 
@@ -37,6 +43,7 @@ export default function EditProfileModal({
           onSave={onSave}
         />
       ) : null}
+      <NumericKeyboardAccessory nativeID="cc-edit-profile-num" />
     </Modal>
   );
 }
@@ -119,6 +126,7 @@ function EditProfileModalContent({
       keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
       style={styles.modalOverlay}
     >
+      <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
       <View style={styles.sheetContainer}>
         {/* Header Bar */}
         <View style={styles.headerBar}>
@@ -147,8 +155,11 @@ function EditProfileModalContent({
         <ScrollView
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.scrollContent, { flexGrow: 1 }]}
+          keyboardDismissMode="on-drag"
+          contentContainerStyle={[styles.scrollContent, { flexGrow: 1, paddingBottom: 24 }]}
         >
+          <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+            <View>
           {/* 1. Avatar & Profile Picture Card per design.md */}
           <View style={styles.sectionCard}>
             <Text style={styles.fieldLabel}>{t('choose_avatar')}</Text>
@@ -190,6 +201,7 @@ function EditProfileModalContent({
                     >
                       {opt}
                     </Text>
+                    {isSelected && <View style={styles.avatarSelectedCheck}><Text style={styles.avatarSelectedCheckText}>✓</Text></View>}
                   </TouchableOpacity>
                 );
               })}
@@ -254,8 +266,9 @@ function EditProfileModalContent({
                     styles.languageSegmentText,
                     language === 'EN' && styles.languageSegmentTextActive,
                   ]}
+                  numberOfLines={1}
                 >
-                  English (EN)
+                  English (EN){language === 'EN' ? ' ✓' : ''}
                 </Text>
               </TouchableOpacity>
 
@@ -274,8 +287,11 @@ function EditProfileModalContent({
                     styles.languageSegmentText,
                     language === 'BM' && styles.languageSegmentTextActive,
                   ]}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                 >
-                  Bahasa Melayu (BM)
+                  Bahasa Melayu (BM){language === 'BM' ? ' ✓' : ''}
                 </Text>
               </TouchableOpacity>
             </View>
@@ -290,6 +306,7 @@ function EditProfileModalContent({
               placeholder="Syed Zariel"
               placeholderTextColor="#999999"
               style={styles.inputField}
+              returnKeyType="done"
             />
 
             <Text style={[styles.fieldLabel, { marginTop: 14 }]}>
@@ -303,6 +320,7 @@ function EditProfileModalContent({
               placeholder="syedzariel@gmail.com"
               placeholderTextColor="#999999"
               style={styles.inputField}
+              returnKeyType="done"
             />
           </View>
 
@@ -315,6 +333,7 @@ function EditProfileModalContent({
                 value={dailyBudget}
                 onChangeText={setDailyBudget}
                 keyboardType="numeric"
+                inputAccessoryViewID={getNumericAccessoryId('cc-edit-profile-num')}
                 placeholder="30.00"
                 placeholderTextColor="#999999"
                 style={styles.budgetInputField}
@@ -322,13 +341,18 @@ function EditProfileModalContent({
             </View>
             <Text style={styles.fieldHelper}>{t('daily_budget_hint')}</Text>
           </View>
+            </View>
+          </TouchableWithoutFeedback>
         </ScrollView>
 
         {/* Action Buttons: Cancel and Save Changes per design.md */}
         <View style={styles.actionButtonsRow}>
           <TouchableOpacity
             activeOpacity={0.7}
-            onPress={onClose}
+            onPress={() => {
+              Keyboard.dismiss();
+              onClose();
+            }}
             style={styles.cancelButton}
           >
             <Text style={styles.cancelButtonText}>{t('cancel')}</Text>
@@ -336,7 +360,10 @@ function EditProfileModalContent({
 
           <TouchableOpacity
             activeOpacity={0.8}
-            onPress={handleSave}
+            onPress={() => {
+              Keyboard.dismiss();
+              handleSave();
+            }}
             style={styles.saveButton}
           >
             <Text style={styles.saveButtonText}>{t('save_changes')}</Text>
@@ -467,7 +494,7 @@ const styles = StyleSheet.create({
   avatarPreviewText: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#9264ff', // Accent per design.md: #9264ff
+    color: '#6D28D9', // Accessible violet on #F4EDFF
   },
   activeDot: {
     position: 'absolute',
@@ -509,6 +536,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(0, 0, 0, 0.06)',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
   },
   avatarOptionButtonActive: {
     backgroundColor: '#F4EDFF',
@@ -520,16 +548,32 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   avatarOptionTextActive: {
-    color: '#9264ff',
+    color: '#6D28D9',
+  },
+  avatarSelectedCheck: {
+    position: 'absolute',
+    top: -3,
+    right: -3,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#9264ff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarSelectedCheckText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
   customInitialsToggle: {
     paddingVertical: 8,
     alignItems: 'center',
   },
   customInitialsToggleText: {
-    fontSize: 12,
+    fontSize: 13,
     fontWeight: '600',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   customInitialsInputRow: {
     flexDirection: 'row',
@@ -637,7 +681,7 @@ const styles = StyleSheet.create({
   budgetCurrencyPrefix: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
     marginRight: 8,
   },
   budgetInputField: {
@@ -667,7 +711,7 @@ const styles = StyleSheet.create({
   cancelButtonText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#666666',
+    color: '#475569',
   },
   saveButton: {
     flex: 2,

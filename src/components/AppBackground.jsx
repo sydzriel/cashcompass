@@ -5,7 +5,7 @@ import { ImageBackground, StyleSheet } from 'react-native';
  * Menggunakan imej background app-bg.png seperti yang diminta pengguna
  * dengan sokongan opacity supaya kad maklumat menyerlah (design.md).
  */
-export default function AppBackground({ opacity = 0.72, children, style }) {
+export default function AppBackground({ opacity = 1.0, children, style }) {
   return (
     <ImageBackground
       source={require('../../assets/images/app-bg.png')}

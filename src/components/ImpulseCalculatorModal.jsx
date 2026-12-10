@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useMemo, useState } from 'react';
 import {
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -11,10 +12,14 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { formatRM } from '../utils/formatCurrency';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from './NumericKeyboardAccessory';
 
 const quickItemPresets = [
   { name: 'Sony Wireless Headphones', price: '249', emoji: '🎧' },
@@ -44,21 +49,21 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
     if (parsedPrice >= 200 || parseFloat(daysOfAllowance) >= 8) {
       return {
         level: 'HIGH IMPULSE RISK',
-        color: '#EF4444',
+        color: '#DC2626',
         bgColor: '#FEF2F2',
         desc: 'This item consumes more than a week of your discretionary budget! A 48-hour cool-down is strongly advised.',
       };
     } else if (parsedPrice >= 70 || parseFloat(daysOfAllowance) >= 3) {
       return {
         level: 'MODERATE IMPULSE RISK',
-        color: '#F59E0B',
+        color: '#B45309',
         bgColor: '#FFFBEB',
         desc: 'Consider if this is a genuine need or a momentary craving. 48-hour pause recommended.',
       };
     } else if (parsedPrice > 0) {
       return {
         level: 'LOW IMPULSE RISK',
-        color: '#10B981',
+        color: '#047857',
         bgColor: '#ECFDF5',
         desc: 'Manageable, but taking 48 hours guarantees mindful spending.',
       };
@@ -127,10 +132,13 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
           </View>
 
           <ScrollView
-            contentContainerStyle={[styles.scrollContent, { flexGrow: 1 }]}
+            contentContainerStyle={[styles.scrollContent, { flexGrow: 1, paddingBottom: 60 }]}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
+            <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+              <View>
             {/* Concept Banner */}
             <View style={styles.conceptBanner}>
               <Text style={styles.conceptEmoji}>⏳</Text>
@@ -174,6 +182,7 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
                   placeholderTextColor="#94A3B8"
                   value={itemName}
                   onChangeText={setItemName}
+                  returnKeyType="done"
                 />
               </View>
 
@@ -185,6 +194,7 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
                   placeholder="0.00"
                   placeholderTextColor="#94A3B8"
                   keyboardType="decimal-pad"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-impulse-num')}
                   value={itemPrice}
                   onChangeText={setItemPrice}
                 />
@@ -198,6 +208,7 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
                   placeholderTextColor="#94A3B8"
                   value={reason}
                   onChangeText={setReason}
+                  returnKeyType="done"
                 />
               </View>
             </View>
@@ -239,7 +250,10 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
             {/* Action Button */}
             <TouchableOpacity
               style={styles.startBtn}
-              onPress={handleStartLock}
+              onPress={() => {
+                Keyboard.dismiss();
+                handleStartLock();
+              }}
               activeOpacity={0.85}
             >
               <LinearGradient
@@ -255,9 +269,12 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
             <Text style={styles.lockHint}>
               You can track & unlock this item anytime under Transactions.
             </Text>
+              </View>
+            </TouchableWithoutFeedback>
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
+      <NumericKeyboardAccessory nativeID="cc-impulse-num" />
     </Modal>
   );
 }
@@ -321,7 +338,7 @@ const styles = StyleSheet.create({
   conceptTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
     marginBottom: 4,
   },
   conceptText: {
@@ -422,8 +439,8 @@ const styles = StyleSheet.create({
     marginBottom: 2,
   },
   statSub: {
-    fontSize: 10,
-    color: '#94A3B8',
+    fontSize: 11,
+    color: '#666666',
   },
   riskBox: {
     borderRadius: 14,

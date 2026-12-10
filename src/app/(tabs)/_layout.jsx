@@ -71,13 +71,15 @@ function CustomTabBar({ state, descriptors, emitter, navigateToTab, navigation }
                 <Ionicons
                   name={iconName}
                   size={21}
-                  color={isFocused ? '#9264ff' : '#555963'}
+                  color={isFocused ? '#6D28D9' : '#555963'}
                 />
                 <Text
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                   style={[
                     styles.tabLabel,
-                    { color: isFocused ? '#9264ff' : '#555963' },
+                    { color: isFocused ? '#6D28D9' : '#555963' },
                     isFocused && styles.activeTabLabel,
                   ]}
                 >

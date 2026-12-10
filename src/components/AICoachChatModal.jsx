@@ -169,6 +169,7 @@ export default function AICoachChatModal({
               contentContainerStyle={styles.chatScroll}
               showsVerticalScrollIndicator={false}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
             >
               {messages.map((msg) => {
                 const isUser = msg.sender === 'user';
@@ -429,10 +430,10 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   coachTime: {
-    color: '#94A3B8',
+    color: '#666666',
   },
   userTime: {
-    color: 'rgba(255, 255, 255, 0.75)',
+    color: 'rgba(255, 255, 255, 0.92)',
   },
   quickPromptsContainer: {
     paddingVertical: 6,
@@ -452,7 +453,7 @@ const styles = StyleSheet.create({
   promptChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   inputContainer: {
     flexDirection: 'row',

@@ -2,9 +2,11 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import {
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -15,6 +17,9 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AppBackground from '../components/AppBackground';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../components/NumericKeyboardAccessory';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatRM } from '../utils/formatCurrency';
@@ -273,9 +278,9 @@ export default function WhoOwesWhoScreen() {
                         {record.name.charAt(0).toUpperCase()}
                       </Text>
                     </View>
-                    <View>
-                      <Text style={styles.recordName}>{record.name}</Text>
-                      <Text style={styles.recordNote}>{record.note}</Text>
+                    <View style={{ flex: 1, minWidth: 0 }}>
+                      <Text style={styles.recordName} numberOfLines={1}>{record.name}</Text>
+                      <Text style={styles.recordNote} numberOfLines={1}>{record.note}</Text>
                     </View>
                   </View>
                   <View style={styles.recordRight}>
@@ -284,6 +289,7 @@ export default function WhoOwesWhoScreen() {
                         styles.recordAmount,
                         record.type === 'owed_to_you' ? styles.amountGreen : styles.amountAmber,
                       ]}
+                      numberOfLines={1}
                     >
                       {formatRM(record.amount, {
                         sign: record.type === 'owed_to_you' ? '+' : '-',
@@ -331,6 +337,7 @@ export default function WhoOwesWhoScreen() {
           keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
           style={styles.modalOverlay}
         >
+          <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderTitleRow}>
@@ -342,7 +349,10 @@ export default function WhoOwesWhoScreen() {
                 </Text>
               </View>
               <TouchableOpacity
-                onPress={() => setIsAddModalVisible(false)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setIsAddModalVisible(false);
+                }}
                 style={styles.modalCloseButton}
               >
                 <Text style={styles.modalCloseText}>✕</Text>
@@ -350,8 +360,9 @@ export default function WhoOwesWhoScreen() {
             </View>
 
             <ScrollView
-              contentContainerStyle={{ flexGrow: 1 }}
+              contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.modalInputGroup}>
@@ -364,6 +375,7 @@ export default function WhoOwesWhoScreen() {
                   placeholder={isBM ? 'Cth: Adam, Sarah' : 'e.g. Sarah, Alex'}
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
+                  returnKeyType="done"
                 />
               </View>
 
@@ -375,6 +387,7 @@ export default function WhoOwesWhoScreen() {
                   value={newAmount}
                   onChangeText={setNewAmount}
                   keyboardType="numeric"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-wow-add-num')}
                   placeholder="25.00"
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
@@ -391,11 +404,15 @@ export default function WhoOwesWhoScreen() {
                   placeholder={isBM ? 'Makan tengah hari, Grab' : 'Lunch, Grab split'}
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
+                  returnKeyType="done"
                 />
               </View>
 
               <TouchableOpacity
-                onPress={handleAddDebt}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  handleAddDebt();
+                }}
                 activeOpacity={0.8}
                 style={styles.modalSubmitButton}
               >
@@ -406,6 +423,7 @@ export default function WhoOwesWhoScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <NumericKeyboardAccessory nativeID="cc-wow-add-num" />
       </Modal>
 
       {/* ==================================================== */}
@@ -422,6 +440,7 @@ export default function WhoOwesWhoScreen() {
           keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
           style={styles.modalOverlay}
         >
+          <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
           <View style={styles.modalSheet}>
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderTitleRow}>
@@ -431,7 +450,10 @@ export default function WhoOwesWhoScreen() {
                 </Text>
               </View>
               <TouchableOpacity
-                onPress={() => setIsSplitModalVisible(false)}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  setIsSplitModalVisible(false);
+                }}
                 style={styles.modalCloseButton}
               >
                 <Text style={styles.modalCloseText}>✕</Text>
@@ -439,8 +461,9 @@ export default function WhoOwesWhoScreen() {
             </View>
 
             <ScrollView
-              contentContainerStyle={{ flexGrow: 1 }}
+              contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
               keyboardShouldPersistTaps="handled"
+              keyboardDismissMode="on-drag"
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.modalInputGroup}>
@@ -451,6 +474,7 @@ export default function WhoOwesWhoScreen() {
                   value={splitTotal}
                   onChangeText={setSplitTotal}
                   keyboardType="numeric"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-wow-split-num')}
                   placeholder="120.00"
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
@@ -465,6 +489,7 @@ export default function WhoOwesWhoScreen() {
                   value={splitPeopleCount}
                   onChangeText={setSplitPeopleCount}
                   keyboardType="numeric"
+                  inputAccessoryViewID={getNumericAccessoryId('cc-wow-split-num')}
                   placeholder="4"
                   placeholderTextColor="#999999"
                   style={styles.modalInput}
@@ -483,7 +508,10 @@ export default function WhoOwesWhoScreen() {
               )}
 
               <TouchableOpacity
-                onPress={handleCalculateSplit}
+                onPress={() => {
+                  Keyboard.dismiss();
+                  handleCalculateSplit();
+                }}
                 activeOpacity={0.8}
                 style={styles.modalSubmitButton}
               >
@@ -494,6 +522,7 @@ export default function WhoOwesWhoScreen() {
             </ScrollView>
           </View>
         </KeyboardAvoidingView>
+        <NumericKeyboardAccessory nativeID="cc-wow-split-num" />
       </Modal>
     </AppBackground>
   );
@@ -620,6 +649,7 @@ const styles = StyleSheet.create({
   },
   filterTabsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: 8,
     marginBottom: 16,
   },
@@ -697,6 +727,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
+    marginRight: 10,
   },
   recordAvatar: {
     width: 40,
@@ -710,7 +742,7 @@ const styles = StyleSheet.create({
   recordAvatarText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   recordName: {
     fontSize: 15,
@@ -725,28 +757,31 @@ const styles = StyleSheet.create({
   },
   recordRight: {
     alignItems: 'flex-end',
+    flexShrink: 0,
   },
   recordAmount: {
     fontSize: 15,
     fontWeight: '700',
+    fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   amountGreen: {
-    color: '#10B981',
+    color: '#047857',
   },
   amountAmber: {
-    color: '#F59E0B',
+    color: '#B45309',
   },
   settleButton: {
     marginTop: 4,
     backgroundColor: '#F1F5F9',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
     borderRadius: 10,
   },
   settleButtonText: {
     fontSize: 11,
-    fontWeight: '600',
-    color: '#666666',
+    fontWeight: '700',
+    color: '#475569',
   },
   bottomBarContainer: {
     position: 'absolute',
@@ -863,7 +898,7 @@ const styles = StyleSheet.create({
   splitResultLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
     textTransform: 'uppercase',
   },
   splitResultAmount: {

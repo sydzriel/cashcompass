@@ -16,6 +16,9 @@ import {
   View,
 } from 'react-native';
 import AppBackground from '../components/AppBackground';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../components/NumericKeyboardAccessory';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
@@ -139,7 +142,7 @@ export default function SubscriptionSetupScreen() {
   return (
     <AppBackground opacity={1} style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
@@ -177,6 +180,7 @@ export default function SubscriptionSetupScreen() {
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
               >
                 {/* Title & Subtitle */}
                 <View style={styles.headerSection}>
@@ -282,6 +286,7 @@ export default function SubscriptionSetupScreen() {
                                     value={itemData.amount || ''}
                                     onChangeText={(val) => handleAmountChange(preset.id, val)}
                                     keyboardType="numeric"
+                                    inputAccessoryViewID={getNumericAccessoryId('cc-subs-setup-num')}
                                     placeholder="0.00"
                                     placeholderTextColor="#CBD5E1"
                                     style={styles.inlineAmountInput}
@@ -379,6 +384,7 @@ export default function SubscriptionSetupScreen() {
             </View>
           </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
+        <NumericKeyboardAccessory nativeID="cc-subs-setup-num" />
       </SafeAreaView>
     </AppBackground>
   );

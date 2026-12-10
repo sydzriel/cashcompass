@@ -4,9 +4,11 @@ import { useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
+  Keyboard,
   KeyboardAvoidingView,
   Modal,
   Platform,
+  Pressable,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -14,11 +16,15 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
+  TouchableWithoutFeedback,
   View,
 } from 'react-native';
 import AIReceiptScannerModal from '../../components/AIReceiptScannerModal';
 import AppBackground from '../../components/AppBackground';
 import ImpulseCalculatorModal from '../../components/ImpulseCalculatorModal';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../../components/NumericKeyboardAccessory';
 import {
   defaultExpenseCategories,
   defaultIncomeCategories,
@@ -467,6 +473,7 @@ export default function TransactionsScreen() {
               </View>
               <Text style={styles.itemSubtitle} numberOfLines={1}>
                 {tx.subtitle ? `${tx.subtitle} • ` : ''}
+                {tx.date ? `${tx.date} • ` : ''}
                 {tx.time || currentDateParts.time}
                 {tx.paymentMethod ? ` • ${paymentLabel(tx.paymentMethod)}` : ''}
               </Text>
@@ -478,10 +485,13 @@ export default function TransactionsScreen() {
             </View>
           </View>
           <View style={styles.txAmountCol}>
-            <Text style={isIncome ? styles.positiveAmount : styles.negativeAmount}>
+            <Text
+              style={isIncome ? styles.positiveAmount : styles.negativeAmount}
+              numberOfLines={1}
+            >
               {formatRM(tx.amount, { sign: isIncome ? '+' : '-' })}
             </Text>
-            <Ionicons name="chevron-forward" size={14} color="#CBD5E1" style={{ marginTop: 2 }} />
+            <Ionicons name="chevron-forward" size={14} color="#666666" style={{ marginLeft: 4 }} />
           </View>
         </TouchableOpacity>
       </View>
@@ -501,6 +511,8 @@ export default function TransactionsScreen() {
             style={styles.scrollView}
             contentContainerStyle={styles.scrollContent}
             showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
           >
             {/* Top Header Controls */}
             <View style={styles.headerRow}>
@@ -541,6 +553,8 @@ export default function TransactionsScreen() {
                     activeTab === 'list' && styles.activeSegmentText,
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                 >
                   {t('tab_list')}
                 </Text>
@@ -560,6 +574,8 @@ export default function TransactionsScreen() {
                     activeTab === 'calendar' && styles.activeSegmentText,
                   ]}
                   numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.85}
                 >
                   {t('tab_calendar')}
                 </Text>
@@ -573,13 +589,15 @@ export default function TransactionsScreen() {
                 onPress={() => setActiveTab('chill')}
                 activeOpacity={0.8}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', maxWidth: '100%' }}>
                   <Text
                     style={[
                       styles.segmentText,
                       activeTab === 'chill' && styles.activeSegmentText,
                     ]}
                     numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
                   >
                     {t('tab_chill_lock')}
                   </Text>
@@ -597,7 +615,7 @@ export default function TransactionsScreen() {
               <View style={styles.summaryBox}>
                 <Text style={styles.summaryLabel}>{t('my_income')}</Text>
                 <Text style={styles.incomeAmount} numberOfLines={1} adjustsFontSizeToFit>
-                  {formatRM(totalIncome)}
+                  +{formatRM(totalIncome)}
                 </Text>
               </View>
               <View style={styles.summaryBox}>
@@ -620,6 +638,7 @@ export default function TransactionsScreen() {
                     placeholderTextColor="#94A3B8"
                     value={searchQuery}
                     onChangeText={setSearchQuery}
+                    returnKeyType="search"
                   />
                   {searchQuery.length > 0 && (
                     <TouchableOpacity onPress={() => setSearchQuery('')} hitSlop={8}>
@@ -655,7 +674,7 @@ export default function TransactionsScreen() {
                             active && styles.filterChipTextActive,
                           ]}
                         >
-                          {f.label}
+                          {active ? `✓ ${f.label}` : f.label}
                         </Text>
                       </TouchableOpacity>
                     );
@@ -680,7 +699,7 @@ export default function TransactionsScreen() {
                               active && styles.filterChipTextActive,
                             ]}
                           >
-                            {cat}
+                            {active ? `✓ ${cat}` : cat}
                           </Text>
                         </TouchableOpacity>
                       );
@@ -838,12 +857,12 @@ export default function TransactionsScreen() {
                   </Text>
                   <Text style={styles.dayTotalText}>
                     {selectedDayExpense > 0 && (
-                      <Text style={{ color: '#EF4444' }}>
+                      <Text style={{ color: '#DC2626' }}>
                         -{formatRM(selectedDayExpense)}{' '}
                       </Text>
                     )}
                     {selectedDayIncome > 0 && (
-                      <Text style={{ color: '#10B981' }}>
+                      <Text style={{ color: '#047857' }}>
                         +{formatRM(selectedDayIncome)}
                       </Text>
                     )}
@@ -984,7 +1003,7 @@ export default function TransactionsScreen() {
                             <Ionicons
                               name="shield-checkmark"
                               size={16}
-                              color="#16A34A"
+                              color="#15803D"
                               style={{ marginRight: 6 }}
                             />
                             <Text style={styles.resistActionText}>
@@ -1181,100 +1200,122 @@ export default function TransactionsScreen() {
                 </ScrollView>
 
                 {isEditingTx && (
-                  <View style={styles.editTxOverlay}>
-                    <View style={styles.editTxCard}>
+                  <KeyboardAvoidingView
+                    behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+                    keyboardVerticalOffset={Platform.OS === 'ios' ? 40 : 0}
+                    style={styles.editTxOverlay}
+                  >
+                    <Pressable style={StyleSheet.absoluteFill} onPress={Keyboard.dismiss} />
+                    <View style={[styles.editTxCard, { maxHeight: '85%' }]}>
                       <View style={styles.editTxHeader}>
                         <Text style={styles.editTxTitle}>{t('edit_transaction')}</Text>
                         <TouchableOpacity
-                          onPress={() => setIsEditingTx(false)}
+                          onPress={() => {
+                            Keyboard.dismiss();
+                            setIsEditingTx(false);
+                          }}
                           activeOpacity={0.7}
                         >
                           <Ionicons name="close" size={22} color="#64748B" />
                         </TouchableOpacity>
                       </View>
 
-                      <Text style={styles.editLimitDesc}>{t('update_tx_desc')}</Text>
-
-                      <View style={styles.editLimitInputBox}>
-                        <Ionicons
-                          name="pricetag-outline"
-                          size={18}
-                          color="#94A3B8"
-                          style={{ marginRight: 8 }}
-                        />
-                        <TextInput
-                          style={styles.editLimitInput}
-                          placeholder={t('name_label')}
-                          placeholderTextColor="#94A3B8"
-                          value={editTxTitle}
-                          onChangeText={setEditTxTitle}
-                        />
-                      </View>
-
-                      <View style={styles.editLimitInputBox}>
-                        <Text style={styles.editLimitCurrency}>RM</Text>
-                        <TextInput
-                          style={styles.editLimitInput}
-                          placeholder="0.00"
-                          placeholderTextColor="#94A3B8"
-                          keyboardType="decimal-pad"
-                          value={editTxAmount}
-                          onChangeText={setEditTxAmount}
-                          autoFocus
-                        />
-                      </View>
-
-                      <View style={styles.editLimitInputBox}>
-                        <Ionicons
-                          name="document-text-outline"
-                          size={18}
-                          color="#94A3B8"
-                          style={{ marginRight: 8 }}
-                        />
-                        <TextInput
-                          style={styles.editLimitInput}
-                          placeholder={t('notes_placeholder')}
-                          placeholderTextColor="#94A3B8"
-                          value={editTxNotes}
-                          onChangeText={setEditTxNotes}
-                        />
-                      </View>
-
-                      <View style={[styles.paymentPillsRow, { justifyContent: 'flex-start', marginBottom: 18 }]}>
-                        {PAYMENT_METHODS.map((pm) => {
-                          const active = editTxPaymentMethod === pm;
-                          return (
-                            <TouchableOpacity
-                              key={pm}
-                              style={[styles.paymentPill, active && styles.paymentPillActive]}
-                              onPress={() => setEditTxPaymentMethod(pm)}
-                            >
-                              <Text
-                                style={[
-                                  styles.paymentPillText,
-                                  active && styles.paymentPillTextActive,
-                                ]}
-                              >
-                                {paymentLabel(pm)}
-                              </Text>
-                            </TouchableOpacity>
-                          );
-                        })}
-                      </View>
-
-                      <TouchableOpacity
-                        style={styles.editLimitSaveBtn}
-                        onPress={handleSaveEditTx}
-                        activeOpacity={0.8}
+                      <ScrollView
+                        keyboardShouldPersistTaps="handled"
+                        keyboardDismissMode="on-drag"
+                        showsVerticalScrollIndicator={false}
+                        contentContainerStyle={{ paddingBottom: 8 }}
                       >
-                        <Text style={styles.editLimitSaveText}>{t('save_changes')}</Text>
-                      </TouchableOpacity>
+                        <Text style={styles.editLimitDesc}>{t('update_tx_desc')}</Text>
+
+                        <View style={styles.editLimitInputBox}>
+                          <Ionicons
+                            name="pricetag-outline"
+                            size={18}
+                            color="#94A3B8"
+                            style={{ marginRight: 8 }}
+                          />
+                          <TextInput
+                            style={styles.editLimitInput}
+                            placeholder={t('name_label')}
+                            placeholderTextColor="#94A3B8"
+                            value={editTxTitle}
+                            onChangeText={setEditTxTitle}
+                            returnKeyType="done"
+                          />
+                        </View>
+
+                        <View style={styles.editLimitInputBox}>
+                          <Text style={styles.editLimitCurrency}>RM</Text>
+                          <TextInput
+                            style={styles.editLimitInput}
+                            placeholder="0.00"
+                            placeholderTextColor="#94A3B8"
+                            keyboardType="decimal-pad"
+                            inputAccessoryViewID={getNumericAccessoryId('cc-tx-edit-num')}
+                            value={editTxAmount}
+                            onChangeText={setEditTxAmount}
+                            autoFocus
+                          />
+                        </View>
+
+                        <View style={styles.editLimitInputBox}>
+                          <Ionicons
+                            name="document-text-outline"
+                            size={18}
+                            color="#94A3B8"
+                            style={{ marginRight: 8 }}
+                          />
+                          <TextInput
+                            style={styles.editLimitInput}
+                            placeholder={t('notes_placeholder')}
+                            placeholderTextColor="#94A3B8"
+                            value={editTxNotes}
+                            onChangeText={setEditTxNotes}
+                            returnKeyType="done"
+                          />
+                        </View>
+
+                        <View style={[styles.paymentPillsRow, { justifyContent: 'flex-start', marginBottom: 18 }]}>
+                          {PAYMENT_METHODS.map((pm) => {
+                            const active = editTxPaymentMethod === pm;
+                            return (
+                              <TouchableOpacity
+                                key={pm}
+                                style={[styles.paymentPill, active && styles.paymentPillActive]}
+                                onPress={() => setEditTxPaymentMethod(pm)}
+                              >
+                                <Text
+                                  style={[
+                                    styles.paymentPillText,
+                                    active && styles.paymentPillTextActive,
+                                  ]}
+                                >
+                                  {paymentLabel(pm)}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+
+                        <TouchableOpacity
+                          style={styles.editLimitSaveBtn}
+                          onPress={() => {
+                            Keyboard.dismiss();
+                            handleSaveEditTx();
+                          }}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.editLimitSaveText}>{t('save_changes')}</Text>
+                        </TouchableOpacity>
+                      </ScrollView>
                     </View>
-                  </View>
+                  </KeyboardAvoidingView>
                 )}
               </View>
             )}
           </SafeAreaView>
+          <NumericKeyboardAccessory nativeID="cc-tx-edit-num" />
         </Modal>
 
         {/* MANUAL LOG TRANSACTION MODAL */}
@@ -1296,10 +1337,13 @@ export default function TransactionsScreen() {
               style={{ flex: 1 }}
             >
               <ScrollView
-                contentContainerStyle={[styles.logModalScroll, { flexGrow: 1 }]}
+                contentContainerStyle={[styles.logModalScroll, { flexGrow: 1, paddingBottom: 60 }]}
                 showsVerticalScrollIndicator={false}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
               >
+                <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
+                  <View>
                 <View style={styles.logHeaderRow}>
                   <TouchableOpacity
                     style={styles.logCancelBtn}
@@ -1316,7 +1360,7 @@ export default function TransactionsScreen() {
                     onPress={handleScanFromInsideLog}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="scan-outline" size={20} color="#9264ff" />
+                    <Ionicons name="scan-outline" size={20} color="#6D28D9" />
                   </TouchableOpacity>
                 </View>
 
@@ -1337,7 +1381,10 @@ export default function TransactionsScreen() {
                     <Text
                       style={[
                         styles.logSegmentText,
-                        transactionType === 'expense' && styles.logSegmentTextActive,
+                        styles.logSegmentTextExpense,
+                        transactionType === 'expense'
+                          ? styles.logSegmentTextActive
+                          : styles.logSegmentTextInactive,
                       ]}
                     >
                       {t('expense_label')}
@@ -1360,7 +1407,10 @@ export default function TransactionsScreen() {
                     <Text
                       style={[
                         styles.logSegmentText,
-                        transactionType === 'income' && styles.logSegmentTextActive,
+                        styles.logSegmentTextIncome,
+                        transactionType === 'income'
+                          ? styles.logSegmentTextActive
+                          : styles.logSegmentTextInactive,
                       ]}
                     >
                       {t('income_label_short')}
@@ -1376,6 +1426,7 @@ export default function TransactionsScreen() {
                     placeholder="0.00"
                     placeholderTextColor="#CBD5E1"
                     keyboardType="decimal-pad"
+                    inputAccessoryViewID={getNumericAccessoryId('cc-tx-log-num')}
                     value={amount}
                     onChangeText={setAmount}
                     autoFocus={Platform.OS !== 'web'}
@@ -1389,7 +1440,7 @@ export default function TransactionsScreen() {
                     <Ionicons
                       name="scan-outline"
                       size={16}
-                      color="#9264ff"
+                      color="#6D28D9"
                       style={{ marginRight: 6 }}
                     />
                     <Text style={styles.scanReceiptPillText}>{t('scan_receipt_btn')}</Text>
@@ -1423,8 +1474,16 @@ export default function TransactionsScreen() {
                           ]}
                           numberOfLines={1}
                         >
-                          {cat.name} {isSelected ? '✓' : ''}
+                          {cat.name}
                         </Text>
+                        {isSelected && (
+                          <Ionicons
+                            name="checkmark"
+                            size={15}
+                            color="#FFFFFF"
+                            style={{ marginLeft: 4 }}
+                          />
+                        )}
                       </TouchableOpacity>
                     );
                   })}
@@ -1485,6 +1544,7 @@ export default function TransactionsScreen() {
                       placeholderTextColor="#94A3B8"
                       value={customCategoryName}
                       onChangeText={setCustomCategoryName}
+                      returnKeyType="done"
                     />
                   </View>
                 )}
@@ -1498,6 +1558,7 @@ export default function TransactionsScreen() {
                       placeholderTextColor="#94A3B8"
                       value={transactionName}
                       onChangeText={setTransactionName}
+                      returnKeyType="done"
                     />
                   </View>
                   <View style={styles.logFormDivider} />
@@ -1510,6 +1571,7 @@ export default function TransactionsScreen() {
                       placeholderTextColor="#94A3B8"
                       value={transactionNotes}
                       onChangeText={setTransactionNotes}
+                      returnKeyType="done"
                     />
                   </View>
                   <View style={styles.logFormDivider} />
@@ -1532,7 +1594,7 @@ export default function TransactionsScreen() {
                                 active && styles.paymentPillTextActive,
                               ]}
                             >
-                              {paymentLabel(pm)}
+                              {active ? `✓ ${paymentLabel(pm)}` : paymentLabel(pm)}
                             </Text>
                           </TouchableOpacity>
                         );
@@ -1588,9 +1650,12 @@ export default function TransactionsScreen() {
                     {t('add_action')}
                   </Text>
                 </TouchableOpacity>
+                  </View>
+                </TouchableWithoutFeedback>
               </ScrollView>
             </KeyboardAvoidingView>
           </SafeAreaView>
+          <NumericKeyboardAccessory nativeID="cc-tx-log-num" />
         </Modal>
       </SafeAreaView>
     </AppBackground>
@@ -1720,13 +1785,13 @@ const styles = StyleSheet.create({
   incomeAmount: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#047857',
     fontVariant: ['tabular-nums'],
   },
   expenseAmount: {
     fontSize: 18,
     fontWeight: '800',
-    color: '#EF4444',
+    color: '#DC2626',
     fontVariant: ['tabular-nums'],
   },
   searchCard: {
@@ -1817,7 +1882,7 @@ const styles = StyleSheet.create({
   sharedActionText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   dateGroupWrap: {
     marginBottom: 4,
@@ -1851,10 +1916,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
     marginRight: 10,
   },
   txTextCol: {
     flex: 1,
+    minWidth: 0,
   },
   txTitleRow: {
     flexDirection: 'row',
@@ -1900,19 +1967,25 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   txAmountCol: {
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    flexShrink: 0,
+    marginLeft: 8,
   },
   positiveAmount: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#10B981',
+    color: '#047857',
     fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   negativeAmount: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#EF4444',
+    color: '#DC2626',
     fontVariant: ['tabular-nums'],
+    textAlign: 'right',
   },
   emptyCard: {
     backgroundColor: '#FFFFFF',
@@ -1938,7 +2011,7 @@ const styles = StyleSheet.create({
   addEmptyBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
 
   // Calendar Card
@@ -1969,7 +2042,7 @@ const styles = StyleSheet.create({
   weekdayText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#94A3B8',
+    color: '#666666',
     width: 32,
     textAlign: 'center',
   },
@@ -2049,13 +2122,14 @@ const styles = StyleSheet.create({
   shieldBigAmount: {
     fontSize: 22,
     fontWeight: '800',
-    color: '#10B981',
+    color: '#047857',
     marginVertical: 2,
+    fontVariant: ['tabular-nums'],
   },
   shieldDesc: {
-    fontSize: 11,
-    color: '#94A3B8',
-    lineHeight: 15,
+    fontSize: 12,
+    color: '#666666',
+    lineHeight: 16,
   },
   chillHeaderRow: {
     flexDirection: 'row',
@@ -2072,7 +2146,7 @@ const styles = StyleSheet.create({
   addChillSmallText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   chillCard: {
     backgroundColor: '#FFFFFF',
@@ -2144,7 +2218,7 @@ const styles = StyleSheet.create({
   statusBadgeTextChilling: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#D97706',
+    color: '#B45309',
   },
   statusBadgeResisted: {
     backgroundColor: '#DCFCE7',
@@ -2155,7 +2229,7 @@ const styles = StyleSheet.create({
   statusBadgeTextResisted: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#16A34A',
+    color: '#15803D',
   },
   statusBadgeBought: {
     backgroundColor: '#F1F5F9',
@@ -2184,7 +2258,7 @@ const styles = StyleSheet.create({
   },
   chillProgressLabel: {
     fontSize: 11,
-    color: '#94A3B8',
+    color: '#666666',
     marginTop: 4,
   },
   chillActionsRow: {
@@ -2204,7 +2278,7 @@ const styles = StyleSheet.create({
   resistActionText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#16A34A',
+    color: '#15803D',
   },
   buyActionBtn: {
     flex: 1,
@@ -2307,7 +2381,7 @@ const styles = StyleSheet.create({
   wowBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   actionTitle: {
     fontSize: 15,
@@ -2373,7 +2447,7 @@ const styles = StyleSheet.create({
   txDetailEditText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#6D28D9',
   },
   txDetailScroll: {
     flex: 1,
@@ -2434,7 +2508,7 @@ const styles = StyleSheet.create({
   },
   txDetailRowLabel: {
     fontSize: 15,
-    color: '#8E8E93',
+    color: '#666666',
     fontWeight: '500',
   },
   txDetailRowRight: {
@@ -2461,7 +2535,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   txDeleteBtnText: {
-    color: '#EF4444',
+    color: '#DC2626',
     fontSize: 16,
     fontWeight: '700',
   },
@@ -2563,9 +2637,9 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   logCancelText: {
-    color: '#9264ff',
+    color: '#6D28D9',
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   logHeaderTitle: {
     fontSize: 17,
@@ -2576,9 +2650,8 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F4EDFF',
     borderWidth: 0,
-    borderColor: 'rgba(0, 0, 0, 0.04)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -2606,9 +2679,18 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: '#666666',
   },
+  logSegmentTextExpense: {
+    color: '#DC2626',
+  },
+  logSegmentTextIncome: {
+    color: '#047857',
+  },
+  logSegmentTextInactive: {
+    opacity: 0.72,
+  },
   logSegmentTextActive: {
-    color: '#0D0E15',
     fontWeight: '700',
+    opacity: 1,
   },
   logAmountSection: {
     alignItems: 'center',
@@ -2618,7 +2700,7 @@ const styles = StyleSheet.create({
   logAmountCurrencyLabel: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#94A3B8',
+    color: '#666666',
     marginBottom: 2,
   },
   logAmountInput: {
@@ -2642,8 +2724,8 @@ const styles = StyleSheet.create({
   },
   scanReceiptPillText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#9264ff',
+    fontWeight: '700',
+    color: '#6D28D9',
   },
   logCategoryHeader: {
     fontSize: 16,
@@ -2752,7 +2834,7 @@ const styles = StyleSheet.create({
     color: '#666666',
   },
   paymentPillTextActive: {
-    color: '#9264ff',
+    color: '#6D28D9',
     fontWeight: '700',
   },
   logDatePillsRow: {
@@ -2788,7 +2870,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#9264ff',
   },
   logAddButtonDisabled: {
-    backgroundColor: '#EDE9FE',
+    backgroundColor: '#F1F5F9',
   },
   logAddButtonText: {
     fontSize: 16,
@@ -2798,6 +2880,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
   },
   logAddButtonTextDisabled: {
-    color: '#A78BFA',
+    color: '#666666',
   },
 });

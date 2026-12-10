@@ -16,6 +16,9 @@ import {
   View,
 } from 'react-native';
 import AppBackground from '../components/AppBackground';
+import NumericKeyboardAccessory, {
+  getNumericAccessoryId,
+} from '../components/NumericKeyboardAccessory';
 import { useApp } from '../context/AppContext';
 
 export default function RentSetupScreen() {
@@ -72,7 +75,7 @@ export default function RentSetupScreen() {
   return (
     <AppBackground opacity={1} style={styles.gradientContainer}>
       <SafeAreaView style={styles.container}>
-        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
             style={styles.keyboardAvoid}
@@ -109,6 +112,7 @@ export default function RentSetupScreen() {
                 showsVerticalScrollIndicator={false}
                 contentContainerStyle={styles.scrollContent}
                 keyboardShouldPersistTaps="handled"
+                keyboardDismissMode="on-drag"
               >
                 {/* Title & Subtitle */}
                 <View style={styles.headerSection}>
@@ -173,6 +177,7 @@ export default function RentSetupScreen() {
                         placeholder="0"
                         placeholderTextColor="#CBD5E1"
                         keyboardType="numeric"
+                        inputAccessoryViewID={getNumericAccessoryId('cc-rent-setup-num')}
                         value={rentAmount}
                         onChangeText={handleAmountChange}
                         maxLength={8}
@@ -249,6 +254,7 @@ export default function RentSetupScreen() {
             </View>
           </KeyboardAvoidingView>
         </TouchableWithoutFeedback>
+        <NumericKeyboardAccessory nativeID="cc-rent-setup-num" />
       </SafeAreaView>
     </AppBackground>
   );
