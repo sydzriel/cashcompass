@@ -14,7 +14,11 @@
     },
     "ios": {
       "icon": "./assets/images/logowbg.png",
-      "bundleIdentifier": "com.cashcompass.app"
+      "bundleIdentifier": "com.cashcompass.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "CashCompass needs camera access to take photos of receipts for AI OCR scanning.",
+        "NSPhotoLibraryUsageDescription": "CashCompass needs photo library access to choose receipt images for AI OCR scanning."
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -35,6 +39,14 @@
           "backgroundColor": "#FFFFFF",
           "image": "./assets/images/logowbg.png",
           "imageWidth": 120
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "CashCompass needs photo library access to choose receipt images for AI OCR scanning.",
+          "cameraPermission": "CashCompass needs camera access to take photos of receipts for AI OCR scanning.",
+          "microphonePermission": false
         }
       ]
     ],

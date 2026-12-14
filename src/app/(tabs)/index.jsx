@@ -39,6 +39,7 @@ import {
   useApp,
 } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { mapReceiptToFormValues } from '../../services/receiptOcr';
 import { formatRM } from '../../utils/formatCurrency';
 
 const PAYMENT_METHODS = ['eWallet', 'Card', 'Cash', 'Bank'];
@@ -97,6 +98,8 @@ export default function HomeScreen() {
   const [showMore, setShowMore] = useState(false);
   const [isCustomCategory, setIsCustomCategory] = useState(false);
   const [customCategoryName, setCustomCategoryName] = useState('');
+  const [presetLogDateObj, setPresetLogDateObj] = useState(null);
+  const [scannedReceiptUri, setScannedReceiptUri] = useState(null);
 
   // Expense Detail Modal State
   const [selectedExpenseDetail, setSelectedExpenseDetail] = useState(null);
@@ -312,6 +315,8 @@ export default function HomeScreen() {
     setShowMore(false);
     setIsCustomCategory(false);
     setCustomCategoryName('');
+    setPresetLogDateObj(null);
+    setScannedReceiptUri(null);
     setIsLogModalOpen(true);
   };
 
@@ -322,8 +327,13 @@ export default function HomeScreen() {
 
   // Save Scanned Receipt -> Auto-fills the Log Transaction form
   const handleSaveScannedReceipt = (receiptData) => {
-    const parsed = receiptData ? parseFloat(receiptData.amount) : NaN;
-    if (!receiptData || isNaN(parsed) || parsed <= 0) {
+    const mapped = mapReceiptToFormValues(
+      receiptData,
+      defaultExpenseCategories,
+      moreExpenseCategories,
+      isBM ? 'Diimbas melalui AI OCR' : 'Scanned via AI Receipt OCR'
+    );
+    if (!mapped) {
       setIsReceiptScannerOpen(false);
       if (scanFromLogModal) {
         setScanFromLogModal(false);
@@ -333,19 +343,15 @@ export default function HomeScreen() {
     }
 
     setTransactionType('expense');
-    setAmount(parsed.toFixed(2));
-    setTransactionName(receiptData.title || '');
-    setTransactionNotes(isBM ? 'Diimbas melalui AI OCR' : 'Scanned via AI Receipt OCR');
-    const allCats = [...defaultExpenseCategories, ...moreExpenseCategories];
-    const matched =
-      allCats.find(
-        (c) => c.name.toLowerCase() === (receiptData.category || '').toLowerCase()
-      ) || defaultExpenseCategories[0];
-    setSelectedCategory(matched);
-    if (moreExpenseCategories.some((c) => c.id === matched.id)) {
-      setShowMore(true);
-    }
-    setIsCustomCategory(false);
+    setAmount(mapped.amount);
+    setTransactionName(mapped.title);
+    setTransactionNotes(mapped.notes);
+    setSelectedCategory(mapped.matchedCategory);
+    setShowMore(mapped.showMore);
+    setIsCustomCategory(mapped.isCustomCategory);
+    setCustomCategoryName(mapped.customCategoryName);
+    setPresetLogDateObj(mapped.dateObj);
+    setScannedReceiptUri(mapped.receiptUri);
     setIsReceiptScannerOpen(false);
     setScanFromLogModal(false);
     setTimeout(() => setIsLogModalOpen(true), 300);
@@ -386,9 +392,12 @@ export default function HomeScreen() {
       isRecurring: transactionType === 'expense' && isRecurring,
       paymentMethod,
       notes: transactionNotes,
-      dateObj: new Date(),
+      dateObj: presetLogDateObj || new Date(),
+      receiptUri: scannedReceiptUri,
     });
 
+    setPresetLogDateObj(null);
+    setScannedReceiptUri(null);
     setIsLogModalOpen(false);
   };
 
@@ -612,6 +621,7 @@ export default function HomeScreen() {
   );
 
   const recentDailyExpenses = expenses.slice(0, 5);
+  const logModalDateParts = formatDateParts(presetLogDateObj || now);
   const paymentLabel = (method) => {
     if (method === 'Cash') return t('payment_cash');
     if (method === 'Card') return t('payment_card');
@@ -1234,9 +1244,9 @@ export default function HomeScreen() {
                     const calculatedHeight =
                       item.amount > 0
                         ? Math.max(
-                            14,
-                            Math.min(65, Math.round((item.amount / maxExpenseInMonths) * 65))
-                          )
+                          14,
+                          Math.min(65, Math.round((item.amount / maxExpenseInMonths) * 65))
+                        )
                         : 8;
 
                     return (
@@ -1490,322 +1500,322 @@ export default function HomeScreen() {
               >
                 <TouchableWithoutFeedback onPress={Keyboard.dismiss} accessible={false}>
                   <View>
-                {/* Header */}
-                <View style={styles.logHeaderRow}>
-                  <TouchableOpacity
-                    style={styles.logCancelBtn}
-                    onPress={() => setIsLogModalOpen(false)}
-                    activeOpacity={0.8}
-                  >
-                    <Text style={styles.logCancelText}>{t('cancel')}</Text>
-                  </TouchableOpacity>
-
-                  <Text style={styles.logHeaderTitle}>{t('log_transaction')}</Text>
-
-                  <TouchableOpacity
-                    style={styles.logScanHeaderBtn}
-                    onPress={handleScanFromInsideLog}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons name="scan-outline" size={20} color="#8552FF" />
-                  </TouchableOpacity>
-                </View>
-
-                {/* Expense / Income Segmented Switcher */}
-                <View style={styles.logSegmentedBox}>
-                  <TouchableOpacity
-                    style={[
-                      styles.logSegmentTab,
-                      transactionType === 'expense' && styles.logSegmentTabActive,
-                    ]}
-                    onPress={() => {
-                      setTransactionType('expense');
-                      setSelectedCategory(defaultExpenseCategories[0]);
-                      setIsCustomCategory(false);
-                      setPaymentMethod('eWallet');
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text
-                      style={[
-                        styles.logSegmentText,
-                        styles.logSegmentTextExpense,
-                        transactionType === 'expense'
-                          ? styles.logSegmentTextActive
-                          : styles.logSegmentTextInactive,
-                      ]}
-                    >
-                      {t('expense_label')}
-                    </Text>
-                  </TouchableOpacity>
-
-                  <TouchableOpacity
-                    style={[
-                      styles.logSegmentTab,
-                      transactionType === 'income' && styles.logSegmentTabActive,
-                    ]}
-                    onPress={() => {
-                      setTransactionType('income');
-                      setSelectedCategory(defaultIncomeCategories[0]);
-                      setIsCustomCategory(false);
-                      setPaymentMethod('Bank');
-                    }}
-                    activeOpacity={0.8}
-                  >
-                    <Text
-                      style={[
-                        styles.logSegmentText,
-                        styles.logSegmentTextIncome,
-                        transactionType === 'income'
-                          ? styles.logSegmentTextActive
-                          : styles.logSegmentTextInactive,
-                      ]}
-                    >
-                      {t('income_label_short')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Amount Section */}
-                <View style={styles.logAmountSection}>
-                  <Text style={styles.logAmountCurrencyLabel}>RM</Text>
-                  <TextInput
-                    ref={logAmountInputRef}
-                    style={styles.logAmountInput}
-                    placeholder="0.00"
-                    placeholderTextColor="#CBD5E1"
-                    keyboardType="decimal-pad"
-                    inputAccessoryViewID={getNumericAccessoryId('cc-home-log-num')}
-                    value={amount}
-                    onChangeText={setAmount}
-                    autoFocus={Platform.OS !== 'web'}
-                  />
-
-                  <TouchableOpacity
-                    style={styles.scanReceiptPillBtn}
-                    onPress={handleScanFromInsideLog}
-                    activeOpacity={0.8}
-                  >
-                    <Ionicons
-                      name="scan-outline"
-                      size={16}
-                      color="#8552FF"
-                      style={{ marginRight: 6 }}
-                    />
-                    <Text style={styles.scanReceiptPillText}>{t('scan_receipt_btn')}</Text>
-                  </TouchableOpacity>
-                </View>
-
-                {/* Category Header */}
-                <Text style={styles.logCategoryHeader}>{t('category_label')}</Text>
-
-                {/* Category Grid */}
-                <View style={styles.logCategoryGrid}>
-                  {activeCategoryList.map((cat) => {
-                    const isSelected = !isCustomCategory && selectedCategory.id === cat.id;
-
-                    return (
+                    {/* Header */}
+                    <View style={styles.logHeaderRow}>
                       <TouchableOpacity
-                        key={cat.id}
+                        style={styles.logCancelBtn}
+                        onPress={() => setIsLogModalOpen(false)}
+                        activeOpacity={0.8}
+                      >
+                        <Text style={styles.logCancelText}>{t('cancel')}</Text>
+                      </TouchableOpacity>
+
+                      <Text style={styles.logHeaderTitle}>{t('log_transaction')}</Text>
+
+                      <TouchableOpacity
+                        style={styles.logScanHeaderBtn}
+                        onPress={handleScanFromInsideLog}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons name="scan-outline" size={20} color="#8552FF" />
+                      </TouchableOpacity>
+                    </View>
+
+                    {/* Expense / Income Segmented Switcher */}
+                    <View style={styles.logSegmentedBox}>
+                      <TouchableOpacity
                         style={[
-                          styles.logCategoryPill,
-                          isSelected && styles.logCategoryPillActive,
+                          styles.logSegmentTab,
+                          transactionType === 'expense' && styles.logSegmentTabActive,
                         ]}
                         onPress={() => {
-                          setSelectedCategory(cat);
+                          setTransactionType('expense');
+                          setSelectedCategory(defaultExpenseCategories[0]);
                           setIsCustomCategory(false);
+                          setPaymentMethod('eWallet');
                         }}
-                        activeOpacity={0.7}
+                        activeOpacity={0.8}
                       >
-                        <Text style={{ fontSize: 16 }}>{cat.emoji}</Text>
                         <Text
                           style={[
-                            styles.logCategoryText,
-                            isSelected && styles.logCategoryTextActive,
+                            styles.logSegmentText,
+                            styles.logSegmentTextExpense,
+                            transactionType === 'expense'
+                              ? styles.logSegmentTextActive
+                              : styles.logSegmentTextInactive,
                           ]}
-                          numberOfLines={1}
                         >
-                          {cat.name}
+                          {t('expense_label')}
                         </Text>
-                        {isSelected && (
-                          <Ionicons
-                            name="checkmark"
-                            size={15}
-                            color="#FFFFFF"
-                            style={{ marginLeft: 4 }}
-                          />
-                        )}
                       </TouchableOpacity>
-                    );
-                  })}
 
-                  {transactionType === 'expense' && (
-                    <TouchableOpacity
-                      style={[
-                        styles.logCategoryPill,
-                        showMore && styles.logCategoryPillActive,
-                      ]}
-                      onPress={() => setShowMore((prev) => !prev)}
-                      activeOpacity={0.7}
-                    >
-                      <Ionicons
-                        name="grid-outline"
-                        size={16}
-                        color={showMore ? '#FFFFFF' : '#0D0E15'}
-                        style={{ marginRight: 6 }}
-                      />
-                      <Text
+                      <TouchableOpacity
                         style={[
-                          styles.logCategoryText,
-                          showMore && styles.logCategoryTextActive,
-                          { marginLeft: 0 },
+                          styles.logSegmentTab,
+                          transactionType === 'income' && styles.logSegmentTabActive,
                         ]}
+                        onPress={() => {
+                          setTransactionType('income');
+                          setSelectedCategory(defaultIncomeCategories[0]);
+                          setIsCustomCategory(false);
+                          setPaymentMethod('Bank');
+                        }}
+                        activeOpacity={0.8}
                       >
-                        {showMore ? t('less_btn') : t('more_btn')}
-                      </Text>
-                    </TouchableOpacity>
-                  )}
+                        <Text
+                          style={[
+                            styles.logSegmentText,
+                            styles.logSegmentTextIncome,
+                            transactionType === 'income'
+                              ? styles.logSegmentTextActive
+                              : styles.logSegmentTextInactive,
+                          ]}
+                        >
+                          {t('income_label_short')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
 
-                  <TouchableOpacity
-                    style={[
-                      styles.logCategoryPill,
-                      styles.logCategoryPillCustom,
-                      isCustomCategory && styles.logCategoryPillActive,
-                    ]}
-                    onPress={() => setIsCustomCategory(true)}
-                    activeOpacity={0.7}
-                  >
-                    <Text
-                      style={[
-                        styles.logCategoryText,
-                        isCustomCategory && styles.logCategoryTextActive,
-                        { marginLeft: 0 },
-                      ]}
-                    >
-                      {t('custom_btn')}
-                    </Text>
-                  </TouchableOpacity>
-                </View>
+                    {/* Amount Section */}
+                    <View style={styles.logAmountSection}>
+                      <Text style={styles.logAmountCurrencyLabel}>RM</Text>
+                      <TextInput
+                        ref={logAmountInputRef}
+                        style={styles.logAmountInput}
+                        placeholder="0.00"
+                        placeholderTextColor="#CBD5E1"
+                        keyboardType="decimal-pad"
+                        inputAccessoryViewID={getNumericAccessoryId('cc-home-log-num')}
+                        value={amount}
+                        onChangeText={setAmount}
+                        autoFocus={Platform.OS !== 'web'}
+                      />
 
-                {isCustomCategory && (
-                  <View style={styles.customCategoryRow}>
-                    <TextInput
-                      style={styles.customCategoryInput}
-                      placeholder={t('custom_category_placeholder')}
-                      placeholderTextColor="#94A3B8"
-                      value={customCategoryName}
-                      onChangeText={setCustomCategoryName}
-                      returnKeyType="done"
-                    />
-                  </View>
-                )}
+                      <TouchableOpacity
+                        style={styles.scanReceiptPillBtn}
+                        onPress={handleScanFromInsideLog}
+                        activeOpacity={0.8}
+                      >
+                        <Ionicons
+                          name="scan-outline"
+                          size={16}
+                          color="#8552FF"
+                          style={{ marginRight: 6 }}
+                        />
+                        <Text style={styles.scanReceiptPillText}>{t('scan_receipt_btn')}</Text>
+                      </TouchableOpacity>
+                    </View>
 
-                {/* Form List: Name, Notes, Payment Method, Date, Recurring */}
-                <View style={styles.logFormContainer}>
-                  <View style={styles.logFormRow}>
-                    <Text style={styles.logFormLabel}>{t('name_label')}</Text>
-                    <TextInput
-                      style={styles.logNameInput}
-                      placeholder={t('optional_placeholder')}
-                      placeholderTextColor="#94A3B8"
-                      value={transactionName}
-                      onChangeText={setTransactionName}
-                      returnKeyType="done"
-                    />
-                  </View>
-                  <View style={styles.logFormDivider} />
+                    {/* Category Header */}
+                    <Text style={styles.logCategoryHeader}>{t('category_label')}</Text>
 
-                  <View style={styles.logFormRow}>
-                    <Text style={styles.logFormLabel}>{t('notes_label')}</Text>
-                    <TextInput
-                      style={styles.logNameInput}
-                      placeholder={t('notes_placeholder')}
-                      placeholderTextColor="#94A3B8"
-                      value={transactionNotes}
-                      onChangeText={setTransactionNotes}
-                      returnKeyType="done"
-                    />
-                  </View>
-                  <View style={styles.logFormDivider} />
+                    {/* Category Grid */}
+                    <View style={styles.logCategoryGrid}>
+                      {activeCategoryList.map((cat) => {
+                        const isSelected = !isCustomCategory && selectedCategory.id === cat.id;
 
-                  <View style={styles.logFormRow}>
-                    <Text style={styles.logFormLabel}>{t('payment_method_label')}</Text>
-                    <View style={styles.paymentPillsRow}>
-                      {PAYMENT_METHODS.map((pm) => {
-                        const active = paymentMethod === pm;
                         return (
                           <TouchableOpacity
-                            key={pm}
+                            key={cat.id}
                             style={[
-                              styles.paymentPill,
-                              active && styles.paymentPillActive,
+                              styles.logCategoryPill,
+                              isSelected && styles.logCategoryPillActive,
                             ]}
-                            onPress={() => setPaymentMethod(pm)}
-                            activeOpacity={0.75}
+                            onPress={() => {
+                              setSelectedCategory(cat);
+                              setIsCustomCategory(false);
+                            }}
+                            activeOpacity={0.7}
                           >
+                            <Text style={{ fontSize: 16 }}>{cat.emoji}</Text>
                             <Text
                               style={[
-                                styles.paymentPillText,
-                                active && styles.paymentPillTextActive,
+                                styles.logCategoryText,
+                                isSelected && styles.logCategoryTextActive,
                               ]}
+                              numberOfLines={1}
                             >
-                              {active ? `✓ ${paymentLabel(pm)}` : paymentLabel(pm)}
+                              {cat.name}
                             </Text>
+                            {isSelected && (
+                              <Ionicons
+                                name="checkmark"
+                                size={15}
+                                color="#FFFFFF"
+                                style={{ marginLeft: 4 }}
+                              />
+                            )}
                           </TouchableOpacity>
                         );
                       })}
-                    </View>
-                  </View>
-                  <View style={styles.logFormDivider} />
 
-                  <View style={styles.logFormRow}>
-                    <Text style={styles.logFormLabel}>{t('date_label')}</Text>
-                    <View style={styles.logDatePillsRow}>
-                      <View style={styles.logDateBadge}>
-                        <Text style={styles.logDateBadgeText}>{currentDateParts.date}</Text>
+                      {transactionType === 'expense' && (
+                        <TouchableOpacity
+                          style={[
+                            styles.logCategoryPill,
+                            showMore && styles.logCategoryPillActive,
+                          ]}
+                          onPress={() => setShowMore((prev) => !prev)}
+                          activeOpacity={0.7}
+                        >
+                          <Ionicons
+                            name="grid-outline"
+                            size={16}
+                            color={showMore ? '#FFFFFF' : '#0D0E15'}
+                            style={{ marginRight: 6 }}
+                          />
+                          <Text
+                            style={[
+                              styles.logCategoryText,
+                              showMore && styles.logCategoryTextActive,
+                              { marginLeft: 0 },
+                            ]}
+                          >
+                            {showMore ? t('less_btn') : t('more_btn')}
+                          </Text>
+                        </TouchableOpacity>
+                      )}
+
+                      <TouchableOpacity
+                        style={[
+                          styles.logCategoryPill,
+                          styles.logCategoryPillCustom,
+                          isCustomCategory && styles.logCategoryPillActive,
+                        ]}
+                        onPress={() => setIsCustomCategory(true)}
+                        activeOpacity={0.7}
+                      >
+                        <Text
+                          style={[
+                            styles.logCategoryText,
+                            isCustomCategory && styles.logCategoryTextActive,
+                            { marginLeft: 0 },
+                          ]}
+                        >
+                          {t('custom_btn')}
+                        </Text>
+                      </TouchableOpacity>
+                    </View>
+
+                    {isCustomCategory && (
+                      <View style={styles.customCategoryRow}>
+                        <TextInput
+                          style={styles.customCategoryInput}
+                          placeholder={t('custom_category_placeholder')}
+                          placeholderTextColor="#94A3B8"
+                          value={customCategoryName}
+                          onChangeText={setCustomCategoryName}
+                          returnKeyType="done"
+                        />
                       </View>
-                      <View style={styles.logDateBadge}>
-                        <Text style={styles.logDateBadgeText}>{currentDateParts.time}</Text>
+                    )}
+
+                    {/* Form List: Name, Notes, Payment Method, Date, Recurring */}
+                    <View style={styles.logFormContainer}>
+                      <View style={styles.logFormRow}>
+                        <Text style={styles.logFormLabel}>{t('name_label')}</Text>
+                        <TextInput
+                          style={styles.logNameInput}
+                          placeholder={t('optional_placeholder')}
+                          placeholderTextColor="#94A3B8"
+                          value={transactionName}
+                          onChangeText={setTransactionName}
+                          returnKeyType="done"
+                        />
                       </View>
-                    </View>
-                  </View>
-                  <View style={styles.logFormDivider} />
+                      <View style={styles.logFormDivider} />
 
-                  {transactionType === 'expense' && (
-                    <View style={styles.logFormRow}>
-                      <Text style={styles.logFormLabel}>{t('recurring_label')}</Text>
-                      <Switch
-                        value={isRecurring}
-                        onValueChange={setIsRecurring}
-                        trackColor={{ false: '#E2E8F0', true: '#8552FF' }}
-                        thumbColor="#FFFFFF"
-                      />
-                    </View>
-                  )}
-                </View>
+                      <View style={styles.logFormRow}>
+                        <Text style={styles.logFormLabel}>{t('notes_label')}</Text>
+                        <TextInput
+                          style={styles.logNameInput}
+                          placeholder={t('notes_placeholder')}
+                          placeholderTextColor="#94A3B8"
+                          value={transactionNotes}
+                          onChangeText={setTransactionNotes}
+                          returnKeyType="done"
+                        />
+                      </View>
+                      <View style={styles.logFormDivider} />
 
-                {/* Add Button */}
-                <TouchableOpacity
-                  style={[
-                    styles.logAddButton,
-                    parseFloat(amount) > 0
-                      ? styles.logAddButtonActive
-                      : styles.logAddButtonDisabled,
-                  ]}
-                  onPress={handleSaveTransaction}
-                  activeOpacity={0.8}
-                >
-                  <Text
-                    style={[
-                      styles.logAddButtonText,
-                      parseFloat(amount) > 0
-                        ? styles.logAddButtonTextActive
-                        : styles.logAddButtonTextDisabled,
-                    ]}
-                  >
-                    {t('add_action')}
-                  </Text>
-                </TouchableOpacity>
+                      <View style={styles.logFormRow}>
+                        <Text style={styles.logFormLabel}>{t('payment_method_label')}</Text>
+                        <View style={styles.paymentPillsRow}>
+                          {PAYMENT_METHODS.map((pm) => {
+                            const active = paymentMethod === pm;
+                            return (
+                              <TouchableOpacity
+                                key={pm}
+                                style={[
+                                  styles.paymentPill,
+                                  active && styles.paymentPillActive,
+                                ]}
+                                onPress={() => setPaymentMethod(pm)}
+                                activeOpacity={0.75}
+                              >
+                                <Text
+                                  style={[
+                                    styles.paymentPillText,
+                                    active && styles.paymentPillTextActive,
+                                  ]}
+                                >
+                                  {active ? `✓ ${paymentLabel(pm)}` : paymentLabel(pm)}
+                                </Text>
+                              </TouchableOpacity>
+                            );
+                          })}
+                        </View>
+                      </View>
+                      <View style={styles.logFormDivider} />
+
+                      <View style={styles.logFormRow}>
+                        <Text style={styles.logFormLabel}>{t('date_label')}</Text>
+                        <View style={styles.logDatePillsRow}>
+                          <View style={styles.logDateBadge}>
+                            <Text style={styles.logDateBadgeText}>{logModalDateParts.date}</Text>
+                          </View>
+                          <View style={styles.logDateBadge}>
+                            <Text style={styles.logDateBadgeText}>{logModalDateParts.time}</Text>
+                          </View>
+                        </View>
+                      </View>
+                      <View style={styles.logFormDivider} />
+
+                      {transactionType === 'expense' && (
+                        <View style={styles.logFormRow}>
+                          <Text style={styles.logFormLabel}>{t('recurring_label')}</Text>
+                          <Switch
+                            value={isRecurring}
+                            onValueChange={setIsRecurring}
+                            trackColor={{ false: '#E2E8F0', true: '#8552FF' }}
+                            thumbColor="#FFFFFF"
+                          />
+                        </View>
+                      )}
+                    </View>
+
+                    {/* Add Button */}
+                    <TouchableOpacity
+                      style={[
+                        styles.logAddButton,
+                        parseFloat(amount) > 0
+                          ? styles.logAddButtonActive
+                          : styles.logAddButtonDisabled,
+                      ]}
+                      onPress={handleSaveTransaction}
+                      activeOpacity={0.8}
+                    >
+                      <Text
+                        style={[
+                          styles.logAddButtonText,
+                          parseFloat(amount) > 0
+                            ? styles.logAddButtonTextActive
+                            : styles.logAddButtonTextDisabled,
+                        ]}
+                      >
+                        {t('add_action')}
+                      </Text>
+                    </TouchableOpacity>
                   </View>
                 </TouchableWithoutFeedback>
               </ScrollView>

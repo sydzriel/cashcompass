@@ -37,6 +37,7 @@ import {
   useApp,
 } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
+import { mapReceiptToFormValues } from '../../services/receiptOcr';
 import { formatRM } from '../../utils/formatCurrency';
 
 const PAYMENT_METHODS = ['eWallet', 'Card', 'Cash', 'Bank'];
@@ -95,6 +96,7 @@ export default function TransactionsScreen() {
   const [isImpulseModalOpen, setIsImpulseModalOpen] = useState(false);
   const [scanFromLogModal, setScanFromLogModal] = useState(false);
   const [presetLogDateObj, setPresetLogDateObj] = useState(null);
+  const [scannedReceiptUri, setScannedReceiptUri] = useState(null);
   const logAmountInputRef = useRef(null);
 
   // Detail & Edit Modal State
@@ -255,13 +257,19 @@ export default function TransactionsScreen() {
     setShowMore(false);
     setIsCustomCategory(false);
     setCustomCategoryName('');
+    setScannedReceiptUri(null);
     setIsLogModalOpen(true);
   };
 
   // Save Scanned Receipt -> Auto-fills Log form & reopens it
   const handleSaveScannedReceipt = (receiptData) => {
-    const parsed = receiptData ? parseFloat(receiptData.amount) : NaN;
-    if (!receiptData || isNaN(parsed) || parsed <= 0) {
+    const mapped = mapReceiptToFormValues(
+      receiptData,
+      defaultExpenseCategories,
+      moreExpenseCategories,
+      isBM ? 'Diimbas melalui AI OCR' : 'Scanned via AI Receipt OCR'
+    );
+    if (!mapped) {
       setIsReceiptScannerOpen(false);
       if (scanFromLogModal) {
         setScanFromLogModal(false);
@@ -271,19 +279,15 @@ export default function TransactionsScreen() {
     }
 
     setTransactionType('expense');
-    setAmount(parsed.toFixed(2));
-    setTransactionName(receiptData.title || '');
-    setTransactionNotes(isBM ? 'Diimbas melalui AI OCR' : 'Scanned via AI Receipt OCR');
-    const allCats = [...defaultExpenseCategories, ...moreExpenseCategories];
-    const matched =
-      allCats.find(
-        (c) => c.name.toLowerCase() === (receiptData.category || '').toLowerCase()
-      ) || defaultExpenseCategories[0];
-    setSelectedCategory(matched);
-    if (moreExpenseCategories.some((c) => c.id === matched.id)) {
-      setShowMore(true);
-    }
-    setIsCustomCategory(false);
+    setAmount(mapped.amount);
+    setTransactionName(mapped.title);
+    setTransactionNotes(mapped.notes);
+    setSelectedCategory(mapped.matchedCategory);
+    setShowMore(mapped.showMore);
+    setIsCustomCategory(mapped.isCustomCategory);
+    setCustomCategoryName(mapped.customCategoryName);
+    setPresetLogDateObj(mapped.dateObj);
+    setScannedReceiptUri(mapped.receiptUri);
     setIsReceiptScannerOpen(false);
     setScanFromLogModal(false);
     setTimeout(() => setIsLogModalOpen(true), 300);
@@ -336,8 +340,10 @@ export default function TransactionsScreen() {
       paymentMethod,
       notes: transactionNotes,
       dateObj: presetLogDateObj || new Date(),
+      receiptUri: scannedReceiptUri,
     });
 
+    setScannedReceiptUri(null);
     setIsLogModalOpen(false);
   };
 

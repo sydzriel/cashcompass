@@ -22,6 +22,9 @@ jobs:
         run: npm ci
 
       - name: Generate iOS native project
+        env:
+          EXPO_PUBLIC_GEMINI_API_KEY: ${{ secrets.EXPO_PUBLIC_GEMINI_API_KEY }}
+          EXPO_PUBLIC_OCRSPACE_API_KEY: ${{ secrets.EXPO_PUBLIC_OCRSPACE_API_KEY }}
         run: npx expo prebuild --platform ios --no-install
 
       - name: Install CocoaPods dependencies
@@ -29,6 +32,9 @@ jobs:
         run: pod install
 
       - name: Build unsigned Release .app
+        env:
+          EXPO_PUBLIC_GEMINI_API_KEY: ${{ secrets.EXPO_PUBLIC_GEMINI_API_KEY }}
+          EXPO_PUBLIC_OCRSPACE_API_KEY: ${{ secrets.EXPO_PUBLIC_OCRSPACE_API_KEY }}
         run: |
           WORKSPACE=$(find ios -maxdepth 1 -name "*.xcworkspace" | head -n 1)
           if [ -z "$WORKSPACE" ]; then
