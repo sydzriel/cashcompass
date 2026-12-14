@@ -25,6 +25,7 @@ import ImpulseCalculatorModal from '../../components/ImpulseCalculatorModal';
 import NumericKeyboardAccessory, {
   getNumericAccessoryId,
 } from '../../components/NumericKeyboardAccessory';
+import SmoothTransitionView from '../../components/SmoothTransitionView';
 import {
   defaultExpenseCategories,
   defaultIncomeCategories,
@@ -503,7 +504,7 @@ export default function TransactionsScreen() {
       <SafeAreaView style={styles.container}>
         {!isHydrated ? (
           <View style={styles.loadingState}>
-            <ActivityIndicator size="large" color="#9264ff" />
+            <ActivityIndicator size="large" color="#8552FF" />
             <Text style={styles.loadingText}>{t('loading_finances')}</Text>
           </View>
         ) : (
@@ -626,8 +627,9 @@ export default function TransactionsScreen() {
               </View>
             </View>
 
-            {/* ----------------- TAB 1: LIST VIEW ----------------- */}
-            {activeTab === 'list' && (
+            <SmoothTransitionView transitionKey={activeTab}>
+              {/* ----------------- TAB 1: LIST VIEW ----------------- */}
+              {activeTab === 'list' && (
               <View>
                 {/* Search Bar */}
                 <View style={styles.searchCard}>
@@ -841,7 +843,7 @@ export default function TransactionsScreen() {
                             <View
                               style={[
                                 styles.txDot,
-                                isSelected && { backgroundColor: '#9264ff' },
+                                isSelected && { backgroundColor: '#8552FF' },
                               ]}
                             />
                           )}
@@ -1025,6 +1027,7 @@ export default function TransactionsScreen() {
                 })}
               </View>
             )}
+            </SmoothTransitionView>
           </ScrollView>
         )}
 
@@ -1360,7 +1363,7 @@ export default function TransactionsScreen() {
                     onPress={handleScanFromInsideLog}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="scan-outline" size={20} color="#6D28D9" />
+                    <Ionicons name="scan-outline" size={20} color="#8552FF" />
                   </TouchableOpacity>
                 </View>
 
@@ -1440,7 +1443,7 @@ export default function TransactionsScreen() {
                     <Ionicons
                       name="scan-outline"
                       size={16}
-                      color="#6D28D9"
+                      color="#8552FF"
                       style={{ marginRight: 6 }}
                     />
                     <Text style={styles.scanReceiptPillText}>{t('scan_receipt_btn')}</Text>
@@ -1622,7 +1625,7 @@ export default function TransactionsScreen() {
                       <Switch
                         value={isRecurring}
                         onValueChange={setIsRecurring}
-                        trackColor={{ false: '#E2E8F0', true: '#9264ff' }}
+                        trackColor={{ false: '#E2E8F0', true: '#8552FF' }}
                         thumbColor="#FFFFFF"
                       />
                     </View>
@@ -1753,7 +1756,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   tabBadge: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     paddingHorizontal: 6,
     paddingVertical: 1,
     borderRadius: 8,
@@ -1827,7 +1830,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   filterChipActive: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   filterChipText: {
     fontSize: 12,
@@ -1882,7 +1885,7 @@ const styles = StyleSheet.create({
   sharedActionText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   dateGroupWrap: {
     marginBottom: 4,
@@ -2011,7 +2014,7 @@ const styles = StyleSheet.create({
   addEmptyBtnText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
 
   // Calendar Card
@@ -2065,7 +2068,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayPillSelected: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   dayText: {
     fontSize: 13,
@@ -2080,7 +2083,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     marginTop: 2,
   },
   dayHeaderRow: {
@@ -2146,7 +2149,7 @@ const styles = StyleSheet.create({
   addChillSmallText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   chillCard: {
     backgroundColor: '#FFFFFF',
@@ -2302,7 +2305,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 101,
@@ -2381,7 +2384,7 @@ const styles = StyleSheet.create({
   wowBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   actionTitle: {
     fontSize: 15,
@@ -2447,7 +2450,7 @@ const styles = StyleSheet.create({
   txDetailEditText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   txDetailScroll: {
     flex: 1,
@@ -2598,7 +2601,7 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   editLimitSaveBtn: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     height: 50,
     borderRadius: 27,
     alignItems: 'center',
@@ -2637,7 +2640,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   logCancelText: {
-    color: '#6D28D9',
+    color: '#8552FF',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -2725,7 +2728,7 @@ const styles = StyleSheet.create({
   scanReceiptPillText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   logCategoryHeader: {
     fontSize: 16,
@@ -2755,8 +2758,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   logCategoryPillActive: {
-    backgroundColor: '#9264ff',
-    borderColor: '#9264ff',
+    backgroundColor: '#8552FF',
+    borderColor: '#8552FF',
   },
   logCategoryPillCustom: {
     backgroundColor: '#F8FAFC',
@@ -2834,7 +2837,7 @@ const styles = StyleSheet.create({
     color: '#666666',
   },
   paymentPillTextActive: {
-    color: '#6D28D9',
+    color: '#8552FF',
     fontWeight: '700',
   },
   logDatePillsRow: {
@@ -2867,7 +2870,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   logAddButtonActive: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   logAddButtonDisabled: {
     backgroundColor: '#F1F5F9',

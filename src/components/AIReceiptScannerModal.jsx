@@ -194,7 +194,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
               <Ionicons
                 name={flashOn ? 'flash' : 'flash-outline'}
                 size={20}
-                color={flashOn ? '#9264ff' : '#0d0e15'}
+                color={flashOn ? '#8552FF' : '#0d0e15'}
               />
             </TouchableOpacity>
           </View>
@@ -226,7 +226,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                   ]}
                 >
                   <LinearGradient
-                    colors={['rgba(146, 100, 255, 0)', '#9264ff', 'rgba(146, 100, 255, 0)']}
+                    colors={['rgba(146, 100, 255, 0)', '#8552FF', 'rgba(146, 100, 255, 0)']}
                     start={{ x: 0, y: 0.5 }}
                     end={{ x: 1, y: 0.5 }}
                     style={styles.laserGradient}
@@ -254,7 +254,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
 
               {/* Instruction Banner */}
               <View style={styles.instructionCard}>
-                <Ionicons name="sparkles" size={18} color="#9264ff" style={{ marginRight: 8 }} />
+                <Ionicons name="sparkles" size={18} color="#8552FF" style={{ marginRight: 8 }} />
                 <Text style={styles.instructionText}>
                   Select a sample receipt below or tap capture to auto-detect merchant & amount.
                 </Text>
@@ -315,7 +315,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
           {scanState === 'scanning' && (
             <View style={styles.scanningContainer}>
               <View style={styles.scanAnimationCard}>
-                <ActivityIndicator size="large" color="#9264ff" style={{ marginBottom: 16 }} />
+                <ActivityIndicator size="large" color="#8552FF" style={{ marginBottom: 16 }} />
                 <Text style={styles.scanStatusTitle}>AI Vision OCR Scanning...</Text>
                 <Text style={styles.scanStatusDesc}>
                   Reading receipt from {selectedReceipt.merchant}
@@ -409,7 +409,7 @@ export default function AIReceiptScannerModal({ visible, onClose, onSaveReceipt 
                   activeOpacity={0.8}
                 >
                   <LinearGradient
-                    colors={['#9264ff', '#9264ff']}
+                    colors={['#8552FF', '#8552FF']}
                     start={{ x: 0, y: 0 }}
                     end={{ x: 1, y: 1 }}
                     style={styles.confirmGradient}
@@ -462,7 +462,7 @@ const styles = StyleSheet.create({
   circleButtonActive: {
     backgroundColor: '#F4EDFF',
     borderWidth: 0,
-    borderColor: '#9264ff',
+    borderColor: '#8552FF',
   },
   headerTitleBox: {
     alignItems: 'center',
@@ -474,7 +474,7 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 12,
-    color: '#6D28D9',
+    color: '#8552FF',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -505,7 +505,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     width: 26,
     height: 26,
-    borderColor: '#9264ff',
+    borderColor: '#8552FF',
   },
   topLeft: {
     top: 14,
@@ -562,7 +562,7 @@ const styles = StyleSheet.create({
   hudBadgeText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     letterSpacing: 0.5,
   },
   receiptSilhouette: {
@@ -588,7 +588,7 @@ const styles = StyleSheet.create({
   silhouetteSub: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     marginBottom: 10,
   },
   barcodeLines: {
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
   selectorLabel: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
     letterSpacing: 0.5,
     marginTop: 12,
     marginBottom: 8,
@@ -660,12 +660,12 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   sampleChipTitleActive: {
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   sampleChipPrice: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   bottomBar: {
     alignItems: 'center',
@@ -690,7 +690,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -772,7 +772,7 @@ const styles = StyleSheet.create({
   successPillText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   receiptCard: {
     backgroundColor: '#FFFFFF',
@@ -821,7 +821,7 @@ const styles = StyleSheet.create({
   itemsHeader: {
     fontSize: 11,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
     letterSpacing: 0.5,
     marginBottom: 10,
   },
@@ -857,7 +857,7 @@ const styles = StyleSheet.create({
   totalAmount: {
     fontSize: 24,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
     fontVariant: ['tabular-nums'],
   },
   categoryBadgeRow: {
@@ -886,7 +886,7 @@ const styles = StyleSheet.create({
   categoryPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   resultActionsRow: {
     gap: 12,
@@ -917,6 +917,6 @@ const styles = StyleSheet.create({
   retakeBtnText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
 });

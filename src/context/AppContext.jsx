@@ -61,7 +61,7 @@ export function getCategoryColor(category = '') {
     return '#F97316';
   }
   if (lower.includes('coffee') || lower.includes('kopi')) {
-    return '#9264ff';
+    return '#8552FF';
   }
   if (lower.includes('food') || lower.includes('dining') || lower.includes('makan')) {
     return '#EC4899';
@@ -397,11 +397,15 @@ export function AppProvider({ children }) {
 
   const setupInitialSubscriptions = (hasSubs, subscriptionsList = []) => {
     if (!hasSubs || !subscriptionsList.length) {
-      setRecurringExpenses((prev) => prev.filter((item) => item.category !== 'Subscriptions'));
+      setRecurringExpenses((prev) =>
+        prev.filter((item) => item.category !== 'Subscriptions' && !item.id?.startsWith('rec-sub'))
+      );
     } else {
       const dateParts = formatDateParts(new Date());
       setRecurringExpenses((prev) => {
-        const filtered = prev.filter((item) => item.category !== 'Subscriptions');
+        const filtered = prev.filter(
+          (item) => item.category !== 'Subscriptions' && !item.id?.startsWith('rec-sub')
+        );
         const newSubs = subscriptionsList
           .filter((sub) => parseFloat(sub.amount) > 0)
           .map((sub) => ({
@@ -409,7 +413,7 @@ export function AppProvider({ children }) {
             title: sub.name,
             amount: parseFloat(sub.amount),
             emoji: sub.emoji || '📱',
-            category: 'Subscriptions',
+            category: sub.category || 'Subscriptions',
             limit: Math.max(36, parseFloat(sub.amount) * 1.5),
             paymentMethod: 'Card',
             ...dateParts,
@@ -417,6 +421,15 @@ export function AppProvider({ children }) {
         return [...filtered, ...newSubs];
       });
     }
+  };
+
+  const setupInitialDailyLimit = (amount) => {
+    const parsed = parseFloat(amount);
+    if (isNaN(parsed) || parsed <= 0) return;
+    setUserProfile((prev) => ({
+      ...prev,
+      dailyBudget: parsed.toFixed(2),
+    }));
   };
 
   // Unified Transaction CRUD
@@ -777,6 +790,7 @@ export function AppProvider({ children }) {
         setupInitialIncome,
         setupInitialRent,
         setupInitialSubscriptions,
+        setupInitialDailyLimit,
         recurringExpenses,
         setRecurringExpenses,
         expenses,

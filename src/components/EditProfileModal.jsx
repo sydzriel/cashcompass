@@ -377,7 +377,7 @@ function EditProfileModalContent({
 // ==========================================
 // Design Tokens & Styles from design.md
 // Flat White Card (#FFFFFF), Subtle Border rgba(0,0,0,0.04),
-// Accent #9264ff, Bulat Penuh Butang 27px
+// Accent #8552FF, Bulat Penuh Butang 27px
 // ==========================================
 
 const styles = StyleSheet.create({
@@ -494,7 +494,7 @@ const styles = StyleSheet.create({
   avatarPreviewText: {
     fontSize: 24,
     fontWeight: '900',
-    color: '#6D28D9', // Accessible violet on #F4EDFF
+    color: '#8552FF', // Accessible violet on #F4EDFF
   },
   activeDot: {
     position: 'absolute',
@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   avatarOptionTextActive: {
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   avatarSelectedCheck: {
     position: 'absolute',
@@ -557,7 +557,7 @@ const styles = StyleSheet.create({
     width: 16,
     height: 16,
     borderRadius: 8,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -573,7 +573,7 @@ const styles = StyleSheet.create({
   customInitialsToggleText: {
     fontSize: 13,
     fontWeight: '600',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   customInitialsInputRow: {
     flexDirection: 'row',
@@ -595,7 +595,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   customInitialsApplyBtn: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingVertical: 10,
@@ -636,7 +636,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
   },
   languageSegmentButtonActive: {
-    backgroundColor: '#9264ff', // Accent from design.md!
+    backgroundColor: '#8552FF', // Accent from design.md!
     shadowColor: 'transparent',
     shadowOffset: { width: 0, height: 0 },
     shadowOpacity: 0,
@@ -681,7 +681,7 @@ const styles = StyleSheet.create({
   budgetCurrencyPrefix: {
     fontSize: 15,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     marginRight: 8,
   },
   budgetInputField: {
@@ -715,7 +715,7 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     flex: 2,
-    backgroundColor: '#9264ff', // Accent per design.md
+    backgroundColor: '#8552FF', // Accent per design.md
     borderRadius: 27, // bulat penuh untuk butang 27px per design.md
     paddingVertical: 14,
     alignItems: 'center',

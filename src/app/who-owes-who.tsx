@@ -20,6 +20,7 @@ import AppBackground from '../components/AppBackground';
 import NumericKeyboardAccessory, {
   getNumericAccessoryId,
 } from '../components/NumericKeyboardAccessory';
+import SmoothTransitionView from '../components/SmoothTransitionView';
 import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 import { formatRM } from '../utils/formatCurrency';
@@ -254,7 +255,8 @@ export default function WhoOwesWhoScreen() {
           </View>
 
           {/* Records List or Empty State Card */}
-          {displayedRecords.length === 0 ? (
+          <SmoothTransitionView transitionKey={activeTab}>
+            {displayedRecords.length === 0 ? (
             <View style={styles.emptyCardContainer}>
               <View style={styles.emptyIconCircle}>
                 <Text style={styles.emptyEmoji}>⬇️</Text>
@@ -309,6 +311,7 @@ export default function WhoOwesWhoScreen() {
               ))}
             </View>
           )}
+          </SmoothTransitionView>
         </ScrollView>
 
         {/* Bottom Primary Button */}
@@ -742,7 +745,7 @@ const styles = StyleSheet.create({
   recordAvatarText: {
     fontSize: 16,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   recordName: {
     fontSize: 15,
@@ -790,7 +793,7 @@ const styles = StyleSheet.create({
     right: 20,
   },
   bottomPrimaryButton: {
-    backgroundColor: '#9264ff', // Aksen Utama per design.md
+    backgroundColor: '#8552FF', // Aksen Utama per design.md
     borderRadius: 27, // per design.md: bulat penuh untuk butang (27px)
     paddingVertical: 15,
     alignItems: 'center',
@@ -874,7 +877,7 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   modalSubmitButton: {
-    backgroundColor: '#9264ff', // Aksen Utama per design.md
+    backgroundColor: '#8552FF', // Aksen Utama per design.md
     borderRadius: 27,
     paddingVertical: 14,
     alignItems: 'center',
@@ -898,7 +901,7 @@ const styles = StyleSheet.create({
   splitResultLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     textTransform: 'uppercase',
   },
   splitResultAmount: {

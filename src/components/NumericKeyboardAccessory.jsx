@@ -17,6 +17,7 @@ export function getNumericAccessoryId(id = DEFAULT_NUMERIC_ACCESSORY_ID) {
 
 export default function NumericKeyboardAccessory({
   nativeID = DEFAULT_NUMERIC_ACCESSORY_ID,
+  accentColor = '#8552FF',
 }) {
   const { language } = useLanguage();
 
@@ -37,7 +38,7 @@ export default function NumericKeyboardAccessory({
           accessibilityRole="button"
           accessibilityLabel={doneLabel}
         >
-          <Text style={styles.doneText}>{doneLabel}</Text>
+          <Text style={[styles.doneText, { color: accentColor }]}>{doneLabel}</Text>
         </TouchableOpacity>
       </View>
     </InputAccessoryView>
@@ -62,6 +63,6 @@ const styles = StyleSheet.create({
   doneText: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#9264FF',
+    color: '#8552FF',
   },
 });

@@ -159,7 +159,7 @@ export default function IncomeSetupScreen() {
                             {item.label}
                           </Text>
                           {isSelected && (
-                            <Ionicons name="checkmark" size={20} color="#9264ff" />
+                            <Ionicons name="checkmark" size={20} color="#8552FF" />
                           )}
                         </TouchableOpacity>
                       </View>
@@ -179,7 +179,7 @@ export default function IncomeSetupScreen() {
                     activeOpacity={0.85}
                   >
                     <LinearGradient
-                      colors={['#9264ff', '#9264ff']}
+                      colors={['#8552FF', '#8552FF']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={styles.continueGradient}
@@ -243,10 +243,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: {
-    width: '45%',
+    width: '25%',
     height: '100%',
     borderRadius: 3,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   skipBtn: {
     paddingHorizontal: 18,

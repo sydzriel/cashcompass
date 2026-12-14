@@ -140,7 +140,7 @@ export default function RentSetupScreen() {
                     <Ionicons
                       name="checkmark"
                       size={20}
-                      color={hasRent === 'yes' ? '#9264ff' : '#64748B'}
+                      color={hasRent === 'yes' ? '#8552FF' : '#64748B'}
                     />
                   </View>
 
@@ -206,7 +206,7 @@ export default function RentSetupScreen() {
                     <Ionicons
                       name="close"
                       size={20}
-                      color={hasRent === 'no' ? '#9264ff' : '#64748B'}
+                      color={hasRent === 'no' ? '#8552FF' : '#64748B'}
                     />
                   </View>
 
@@ -237,7 +237,7 @@ export default function RentSetupScreen() {
                     activeOpacity={0.85}
                   >
                     <LinearGradient
-                      colors={['#9264ff', '#9264ff']}
+                      colors={['#8552FF', '#8552FF']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={styles.continueGradient}
@@ -301,10 +301,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: {
-    width: '66%',
+    width: '50%',
     height: '100%',
     borderRadius: 3,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   skipBtn: {
     paddingHorizontal: 18,
@@ -394,13 +394,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   radioOuterSelected: {
-    borderColor: '#9264ff',
+    borderColor: '#8552FF',
   },
   radioInner: {
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   // Rent Amount Input Card
   rentAmountCard: {

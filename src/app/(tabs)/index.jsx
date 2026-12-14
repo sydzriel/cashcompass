@@ -630,7 +630,7 @@ export default function HomeScreen() {
 
         {!isHydrated ? (
           <View style={styles.loadingState}>
-            <ActivityIndicator size="large" color="#9264ff" />
+            <ActivityIndicator size="large" color="#8552FF" />
             <Text style={styles.loadingText}>{t('loading_finances')}</Text>
           </View>
         ) : (
@@ -688,7 +688,7 @@ export default function HomeScreen() {
                     </Text>
                   </View>
                   <View style={styles.heroTagPill}>
-                    <Ionicons name="swap-vertical" size={13} color="#6D28D9" />
+                    <Ionicons name="swap-vertical" size={13} color="#8552FF" />
                     <Text style={styles.heroTagText}>{t('details')}</Text>
                   </View>
                 </View>
@@ -802,7 +802,7 @@ export default function HomeScreen() {
                     styles.progressBarFill,
                     {
                       width: `${dailyProgressPercent}%`,
-                      backgroundColor: isOverDailyLimit ? '#DC2626' : '#9264ff',
+                      backgroundColor: isOverDailyLimit ? '#DC2626' : '#8552FF',
                     },
                   ]}
                 />
@@ -1178,7 +1178,7 @@ export default function HomeScreen() {
                             <Ionicons
                               name="checkmark-circle"
                               size={14}
-                              color="#6D28D9"
+                              color="#8552FF"
                               style={{ marginLeft: 4 }}
                             />
                           )}
@@ -1200,7 +1200,7 @@ export default function HomeScreen() {
                       {selectedPieCategoryObj.emoji} {selectedPieCategoryObj.name}:{' '}
                       {formatRM(selectedPieCategoryObj.amount)} ({selectedPieCategoryObj.percentage}%)
                     </Text>
-                    <Ionicons name="close-circle" size={16} color="#6D28D9" />
+                    <Ionicons name="close-circle" size={16} color="#8552FF" />
                   </TouchableOpacity>
                 ) : (
                   <Text style={styles.chartHintText}>{t('tap_slice_hint')}</Text>
@@ -1251,7 +1251,7 @@ export default function HomeScreen() {
                             styles.barPill,
                             {
                               height: calculatedHeight,
-                              backgroundColor: isSelected ? '#9264ff' : '#E2E8F0',
+                              backgroundColor: isSelected ? '#8552FF' : '#E2E8F0',
                             },
                           ]}
                         />
@@ -1338,7 +1338,7 @@ export default function HomeScreen() {
                   <Text style={styles.actionTitle}>Maybank MAE • Starbucks Coffee</Text>
                   <Text style={styles.actionDesc}>RM15.00 • Auto-insert into Coffee</Text>
                 </View>
-                <Text style={{ color: '#6D28D9', fontWeight: '700' }}>Trigger ⚡</Text>
+                <Text style={{ color: '#8552FF', fontWeight: '700' }}>Trigger ⚡</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1364,7 +1364,7 @@ export default function HomeScreen() {
                   <Text style={styles.actionTitle}>{"Touch 'n Go • FamilyMart Oden"}</Text>
                   <Text style={styles.actionDesc}>RM9.80 • Auto-insert into Food</Text>
                 </View>
-                <Text style={{ color: '#6D28D9', fontWeight: '700' }}>Trigger ⚡</Text>
+                <Text style={{ color: '#8552FF', fontWeight: '700' }}>Trigger ⚡</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1390,7 +1390,7 @@ export default function HomeScreen() {
                   <Text style={styles.actionTitle}>GrabPay • Subway Lunch</Text>
                   <Text style={styles.actionDesc}>RM16.50 • Auto-insert into Food</Text>
                 </View>
-                <Text style={{ color: '#6D28D9', fontWeight: '700' }}>Trigger ⚡</Text>
+                <Text style={{ color: '#8552FF', fontWeight: '700' }}>Trigger ⚡</Text>
               </TouchableOpacity>
 
               <TouchableOpacity
@@ -1441,7 +1441,7 @@ export default function HomeScreen() {
                       </View>
 
                       {isSelected && (
-                        <Ionicons name="checkmark" size={20} color="#9264ff" />
+                        <Ionicons name="checkmark" size={20} color="#8552FF" />
                       )}
                     </TouchableOpacity>
                   </View>
@@ -1507,7 +1507,7 @@ export default function HomeScreen() {
                     onPress={handleScanFromInsideLog}
                     activeOpacity={0.8}
                   >
-                    <Ionicons name="scan-outline" size={20} color="#6D28D9" />
+                    <Ionicons name="scan-outline" size={20} color="#8552FF" />
                   </TouchableOpacity>
                 </View>
 
@@ -1589,7 +1589,7 @@ export default function HomeScreen() {
                     <Ionicons
                       name="scan-outline"
                       size={16}
-                      color="#6D28D9"
+                      color="#8552FF"
                       style={{ marginRight: 6 }}
                     />
                     <Text style={styles.scanReceiptPillText}>{t('scan_receipt_btn')}</Text>
@@ -1777,7 +1777,7 @@ export default function HomeScreen() {
                       <Switch
                         value={isRecurring}
                         onValueChange={setIsRecurring}
-                        trackColor={{ false: '#E2E8F0', true: '#9264ff' }}
+                        trackColor={{ false: '#E2E8F0', true: '#8552FF' }}
                         thumbColor="#FFFFFF"
                       />
                     </View>
@@ -2423,7 +2423,7 @@ const styles = StyleSheet.create({
   heroTagText: {
     fontSize: 11,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     marginLeft: 3,
   },
   heroBalanceSection: {
@@ -2557,7 +2557,7 @@ const styles = StyleSheet.create({
   debtInlineValue: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     fontVariant: ['tabular-nums'],
   },
 
@@ -2661,10 +2661,10 @@ const styles = StyleSheet.create({
   sectionActionLink: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   inlineAddText: {
-    color: '#6D28D9',
+    color: '#8552FF',
     fontWeight: '700',
     fontSize: 14,
   },
@@ -2718,7 +2718,7 @@ const styles = StyleSheet.create({
   },
   autoLoggedBadge: {
     fontSize: 11,
-    color: '#6D28D9',
+    color: '#8552FF',
     fontWeight: '600',
     marginTop: 2,
   },
@@ -2740,7 +2740,7 @@ const styles = StyleSheet.create({
   },
   progressBarFill: {
     height: '100%',
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     borderRadius: 3,
   },
   divider: {
@@ -2797,7 +2797,7 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   legendTextSelected: {
-    color: '#6D28D9',
+    color: '#8552FF',
     fontWeight: '700',
   },
   chartHintText: {
@@ -2822,7 +2822,7 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     fontVariant: ['tabular-nums'],
   },
   chartCardTitle: {
@@ -2872,7 +2872,7 @@ const styles = StyleSheet.create({
   },
   chartBaseline: {
     height: 2,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     borderRadius: 1,
     marginTop: 2,
   },
@@ -2897,7 +2897,7 @@ const styles = StyleSheet.create({
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     justifyContent: 'center',
     alignItems: 'center',
     zIndex: 101,
@@ -2981,7 +2981,7 @@ const styles = StyleSheet.create({
   wowBadgeText: {
     fontSize: 9,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   actionTitle: {
     fontSize: 15,
@@ -3034,7 +3034,7 @@ const styles = StyleSheet.create({
     borderWidth: 0,
   },
   logCancelText: {
-    color: '#6D28D9',
+    color: '#8552FF',
     fontSize: 15,
     fontWeight: '700',
   },
@@ -3122,7 +3122,7 @@ const styles = StyleSheet.create({
   scanReceiptPillText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   logCategoryHeader: {
     fontSize: 16,
@@ -3152,8 +3152,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   logCategoryPillActive: {
-    backgroundColor: '#9264ff',
-    borderColor: '#9264ff',
+    backgroundColor: '#8552FF',
+    borderColor: '#8552FF',
   },
   logCategoryPillCustom: {
     backgroundColor: '#F8FAFC',
@@ -3231,7 +3231,7 @@ const styles = StyleSheet.create({
     color: '#666666',
   },
   paymentPillTextActive: {
-    color: '#6D28D9',
+    color: '#8552FF',
     fontWeight: '700',
   },
   logDatePillsRow: {
@@ -3264,7 +3264,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   logAddButtonActive: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   logAddButtonDisabled: {
     backgroundColor: '#F1F5F9',
@@ -3464,7 +3464,7 @@ const styles = StyleSheet.create({
     color: '#0D0E15',
   },
   editLimitSaveBtn: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     height: 50,
     borderRadius: 27,
     alignItems: 'center',
@@ -3498,7 +3498,7 @@ const styles = StyleSheet.create({
   txDetailEditText: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   txDetailScroll: {
     flex: 1,

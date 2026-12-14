@@ -23,13 +23,16 @@ import { useApp } from '../context/AppContext';
 import { useLanguage } from '../context/LanguageContext';
 
 const PRESET_SUBSCRIPTIONS = [
-  { id: 'netflix', name: 'Netflix', emoji: '🎬', defaultAmount: '39.90' },
-  { id: 'spotify', name: 'Spotify', emoji: '🎵', defaultAmount: '15.90' },
-  { id: 'youtube', name: 'YouTube Premium', emoji: '📺', defaultAmount: '17.90' },
-  { id: 'cloud', name: 'iCloud / Google One', emoji: '☁️', defaultAmount: '11.90' },
-  { id: 'chatgpt', name: 'ChatGPT / AI Tools', emoji: '🤖', defaultAmount: '89.00' },
-  { id: 'gym', name: 'Gym Membership', emoji: '🏋️', defaultAmount: '120.00' },
-  { id: 'custom', name: 'Custom / Others', emoji: '➕', defaultAmount: '' },
+  { id: 'mobile_plan', name: 'Mobile Data / Plan', emoji: '📶', defaultAmount: '35.00', category: 'Utilities' },
+  { id: 'wifi_utils', name: 'Wi-Fi / Utilities', emoji: '💡', defaultAmount: '45.00', category: 'Utilities' },
+  { id: 'transport_pass', name: 'My50 / Transport', emoji: '🚆', defaultAmount: '50.00', category: 'Transport' },
+  { id: 'netflix', name: 'Netflix', emoji: '🎬', defaultAmount: '39.90', category: 'Subscriptions' },
+  { id: 'spotify', name: 'Spotify', emoji: '🎵', defaultAmount: '15.90', category: 'Subscriptions' },
+  { id: 'youtube', name: 'YouTube Premium', emoji: '📺', defaultAmount: '17.90', category: 'Subscriptions' },
+  { id: 'cloud', name: 'iCloud / Google One', emoji: '☁️', defaultAmount: '11.90', category: 'Subscriptions' },
+  { id: 'chatgpt', name: 'ChatGPT / AI Tools', emoji: '🤖', defaultAmount: '89.00', category: 'Subscriptions' },
+  { id: 'gym', name: 'Gym Membership', emoji: '🏋️', defaultAmount: '120.00', category: 'Subscriptions' },
+  { id: 'custom', name: 'Custom / Others', emoji: '➕', defaultAmount: '', category: 'Subscriptions' },
 ];
 
 export default function SubscriptionSetupScreen() {
@@ -106,12 +109,14 @@ export default function SubscriptionSetupScreen() {
         const preset = PRESET_SUBSCRIPTIONS.find((p) => p.id === id);
         const name = id === 'custom' ? (customName.trim() || 'Custom Subscription') : (preset?.name || id);
         const emoji = preset?.emoji || '📱';
+        const category = preset?.category || 'Subscriptions';
         const amount = parseFloat(item.amount) || 0;
         return {
           id,
           name,
           amount,
           emoji,
+          category,
         };
       })
       .filter((s) => s.amount > 0);
@@ -129,13 +134,13 @@ export default function SubscriptionSetupScreen() {
   };
 
   const handleSkip = () => {
-    router.replace('/');
+    router.push('/daily-limit-setup');
   };
 
   const handleContinue = () => {
     if (isContinueEnabled) {
       setupInitialSubscriptions(hasSubs === 'yes', activeSubscriptionsList);
-      router.replace('/');
+      router.push('/daily-limit-setup');
     }
   };
 
@@ -206,7 +211,7 @@ export default function SubscriptionSetupScreen() {
                     <Ionicons
                       name="checkmark"
                       size={20}
-                      color={hasSubs === 'yes' ? '#9264ff' : '#64748B'}
+                      color={hasSubs === 'yes' ? '#8552FF' : '#64748B'}
                     />
                   </View>
 
@@ -336,7 +341,7 @@ export default function SubscriptionSetupScreen() {
                     <Ionicons
                       name="close"
                       size={20}
-                      color={hasSubs === 'no' ? '#9264ff' : '#64748B'}
+                      color={hasSubs === 'no' ? '#8552FF' : '#64748B'}
                     />
                   </View>
 
@@ -367,7 +372,7 @@ export default function SubscriptionSetupScreen() {
                     activeOpacity={0.85}
                   >
                     <LinearGradient
-                      colors={['#9264ff', '#9264ff']}
+                      colors={['#8552FF', '#8552FF']}
                       start={{ x: 0, y: 0 }}
                       end={{ x: 1, y: 1 }}
                       style={styles.continueGradient}
@@ -431,10 +436,10 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: {
-    width: '100%',
+    width: '75%',
     height: '100%',
     borderRadius: 3,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   skipBtn: {
     paddingHorizontal: 18,
@@ -529,8 +534,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   radioOuterSelected: {
-    borderColor: '#9264ff',
-    backgroundColor: '#9264ff',
+    borderColor: '#8552FF',
+    backgroundColor: '#8552FF',
   },
   // Subscriptions Expandable Panel
   subsPanel: {
@@ -591,8 +596,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   subCheckboxActive: {
-    backgroundColor: '#9264ff',
-    borderColor: '#9264ff',
+    backgroundColor: '#8552FF',
+    borderColor: '#8552FF',
   },
   subInputWrapper: {
     marginTop: 10,
@@ -625,7 +630,7 @@ const styles = StyleSheet.create({
   inlineCurrency: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#8552FF',
     marginRight: 6,
   },
   inlineAmountInput: {
@@ -669,7 +674,7 @@ const styles = StyleSheet.create({
   totalCurrency: {
     fontSize: 14,
     fontWeight: '700',
-    color: '#9264ff',
+    color: '#8552FF',
     marginRight: 4,
   },
   totalAmountNumber: {

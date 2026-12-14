@@ -157,7 +157,7 @@ export default function AICoachChatModal({
 
             {/* Context Pill (Live Financial Standing) */}
             <View style={styles.statsPill}>
-              <Ionicons name="analytics" size={16} color="#9264ff" style={{ marginRight: 6 }} />
+              <Ionicons name="analytics" size={16} color="#8552FF" style={{ marginRight: 6 }} />
               <Text style={styles.statsPillText} numberOfLines={1}>
                 {currentMonthShort}: {formatRM(totalExpenses)} spent • {savingsRate}% saved • {formatRM(leftThisMonth)} left
               </Text>
@@ -221,7 +221,7 @@ export default function AICoachChatModal({
                     <Text style={{ fontSize: 14 }}>🤖</Text>
                   </View>
                   <View style={[styles.messageBubble, styles.coachBubble, { paddingVertical: 12 }]}>
-                    <ActivityIndicator size="small" color="#9264ff" />
+                    <ActivityIndicator size="small" color="#8552FF" />
                   </View>
                 </View>
               )}
@@ -410,7 +410,7 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 4,
   },
   userBubble: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     borderBottomRightRadius: 4,
   },
   messageText: {
@@ -453,7 +453,7 @@ const styles = StyleSheet.create({
   promptChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   inputContainer: {
     flexDirection: 'row',
@@ -483,7 +483,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   sendButtonActive: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   sendButtonInactive: {
     backgroundColor: '#F1F5F9',

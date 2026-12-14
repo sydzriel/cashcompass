@@ -586,7 +586,7 @@ const styles = StyleSheet.create({
   avatarInitial: {
     fontSize: 30,
     fontWeight: '800',
-    color: '#6D28D9', // accessible violet on #F4EDFF
+    color: '#8552FF', // accessible violet on #F4EDFF
   },
   userName: {
     fontSize: 22,
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
   loanResultLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     textTransform: 'uppercase',
   },
   loanResultValue: {
@@ -797,7 +797,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   modalCalculateButton: {
-    backgroundColor: '#9264ff', // per design.md: #9264ff
+    backgroundColor: '#8552FF', // per design.md: #8552FF
     borderRadius: 27, // per design.md: bulat penuh untuk butang (27px)
     paddingVertical: 14,
     alignItems: 'center',

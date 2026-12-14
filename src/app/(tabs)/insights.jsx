@@ -22,6 +22,7 @@ import InteractivePieChart from '../../components/InteractivePieChart';
 import NumericKeyboardAccessory, {
   getNumericAccessoryId,
 } from '../../components/NumericKeyboardAccessory';
+import SmoothTransitionView from '../../components/SmoothTransitionView';
 import {
   getCategoryColor,
   MONTH_NAMES_FULL,
@@ -461,7 +462,7 @@ export default function InsightsScreen() {
       <SafeAreaView style={styles.container}>
         {!isHydrated ? (
           <View style={styles.loadingState}>
-            <ActivityIndicator size="large" color="#9264ff" />
+            <ActivityIndicator size="large" color="#8552FF" />
             <Text style={styles.loadingText}>{t('loading_finances')}</Text>
           </View>
         ) : (
@@ -580,8 +581,9 @@ export default function InsightsScreen() {
               </TouchableOpacity>
             </View>
 
-            {/* Money Kept Card */}
-            <View style={styles.card}>
+            <SmoothTransitionView transitionKey={`${timeTab}-${periodOffset}`}>
+              {/* Money Kept Card */}
+              <View style={styles.card}>
               <Text style={styles.cardSubLabel}>{t('money_kept')}</Text>
               <Text
                 style={[
@@ -707,7 +709,7 @@ export default function InsightsScreen() {
                             <Text
                               style={[
                                 styles.catTitle,
-                                isSelected && { color: '#6D28D9', fontWeight: '700' },
+                                isSelected && { color: '#8552FF', fontWeight: '700' },
                               ]}
                               numberOfLines={1}
                             >
@@ -717,7 +719,7 @@ export default function InsightsScreen() {
                               <Ionicons
                                 name="checkmark-circle"
                                 size={15}
-                                color="#6D28D9"
+                                color="#8552FF"
                                 style={{ marginLeft: 5 }}
                               />
                             )}
@@ -852,7 +854,7 @@ export default function InsightsScreen() {
               <View style={styles.highlightsRow}>
                 <View style={styles.highlightCell}>
                   <Text style={styles.hlBoxLabel}>{t('chill_resisted_title')}</Text>
-                  <Text style={[styles.hlBoxValue, { color: '#6D28D9' }]}>
+                  <Text style={[styles.hlBoxValue, { color: '#8552FF' }]}>
                     {resistedCount} {t('items_saved')}
                   </Text>
                   <Text style={styles.hlBoxSub}>
@@ -879,7 +881,7 @@ export default function InsightsScreen() {
             <View style={styles.card}>
               <View style={styles.chartHeaderRow}>
                 <Text style={styles.cardTitle}>{t('smart_insights_title')}</Text>
-                <Ionicons name="sparkles" size={18} color="#9264ff" />
+                <Ionicons name="sparkles" size={18} color="#8552FF" />
               </View>
               {smartObservations.map((obs, idx) => (
                 <View key={idx}>
@@ -918,7 +920,7 @@ export default function InsightsScreen() {
               <View style={styles.fixedVariableLegendRow}>
                 <View style={styles.fvLegendItem}>
                   <View style={styles.legendRow}>
-                    <View style={[styles.dot, { backgroundColor: '#9264ff' }]} />
+                    <View style={[styles.dot, { backgroundColor: '#8552FF' }]} />
                     <Text style={styles.legendLabel}>
                       {t('fixed_commitments')} {fixedPercent}%
                     </Text>
@@ -1013,6 +1015,7 @@ export default function InsightsScreen() {
                 </View>
               </View>
             </View>
+            </SmoothTransitionView>
 
             {/* Goals Card */}
             <View style={styles.card}>
@@ -1380,7 +1383,7 @@ const styles = StyleSheet.create({
   coachButtonText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   timeSegmentContainer: {
     flexDirection: 'row',
@@ -1496,7 +1499,7 @@ const styles = StyleSheet.create({
   addGoalPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   emptyGoalsText: {
     fontSize: 13,
@@ -1800,7 +1803,7 @@ const styles = StyleSheet.create({
     width: 6,
     height: 6,
     borderRadius: 3,
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     marginTop: 6,
     marginRight: 10,
   },
@@ -1825,7 +1828,7 @@ const styles = StyleSheet.create({
   },
   fixedBarFill: {
     height: '100%',
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
   },
   variableBarFill: {
     height: '100%',
@@ -1888,7 +1891,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   modalSaveBtn: {
-    backgroundColor: '#9264ff',
+    backgroundColor: '#8552FF',
     borderRadius: 27,
     paddingVertical: 14,
     alignItems: 'center',
@@ -1934,7 +1937,7 @@ const styles = StyleSheet.create({
   goalCurrencyPrefix: {
     fontSize: 16,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
     marginRight: 8,
   },
   goalAmountInput: {
@@ -1959,7 +1962,7 @@ const styles = StyleSheet.create({
   quickAmountPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#6D28D9',
+    color: '#8552FF',
   },
   deleteGoalBtn: {
     backgroundColor: '#FEE2E2',

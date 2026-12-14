@@ -257,7 +257,7 @@ export default function ImpulseCalculatorModal({ visible, onClose, onStartChillL
               activeOpacity={0.85}
             >
               <LinearGradient
-                colors={['#9264ff', '#9264ff']}
+                colors={['#8552FF', '#8552FF']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.btnGradient}
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
   conceptTitle: {
     fontSize: 15,
     fontWeight: '800',
-    color: '#6D28D9',
+    color: '#8552FF',
     marginBottom: 4,
   },
   conceptText: {
