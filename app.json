@@ -13,7 +13,8 @@
       "backgroundColor": "#FFFFFF"
     },
     "ios": {
-      "icon": "./assets/images/logowbg.png"
+      "icon": "./assets/images/logowbg.png",
+      "bundleIdentifier": "com.cashcompass.app"
     },
     "android": {
       "adaptiveIcon": {
